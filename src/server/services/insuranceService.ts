@@ -17,6 +17,7 @@ type InsurancePayload = {
   cost: number;
   notes: string | null;
   attachment: string | null;
+  isCompleted?: boolean;
 };
 
 export const addInsurance = async (
@@ -76,6 +77,26 @@ export const updateInsurance = async (
     .where(eq(schema.insuranceTable.id, id))
     .returning();
   return createSuccessResponse(updatedInsurance[0], 'Insurance details updated successfully.');
+};
+
+export const markInsuranceCompleted = async (
+  id: string,
+  isCompleted: boolean
+): Promise<ApiResponse> => {
+  requireRecord(
+    await db.query.insuranceTable.findFirst({
+      where: (insurances, { eq }) => eq(insurances.id, id)
+    }),
+    `No insurance found for id: ${id}`
+  );
+
+  const [updated] = await db
+    .update(schema.insuranceTable)
+    .set({ isCompleted })
+    .where(eq(schema.insuranceTable.id, id))
+    .returning();
+
+  return createSuccessResponse(updated, `Insurance marked as ${isCompleted ? 'completed' : 'active'}.`);
 };
 
 export const deleteInsurance = async (id: string): Promise<ApiResponse> => {

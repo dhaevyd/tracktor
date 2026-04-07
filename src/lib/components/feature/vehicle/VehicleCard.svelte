@@ -27,6 +27,7 @@
   import VehicleCardDetails from './VehicleCardDetails.svelte';
   import VehicleCardHeader from './VehicleCardHeader.svelte';
   import VehicleQuickActions from './VehicleQuickActions.svelte';
+  import { configStore } from '$stores/config.svelte';
 
   const { vehicle, onclick, onkeydown, isSelected = false } = $props();
   let deleteDialog = $state(false);
@@ -48,7 +49,7 @@
     vehicle.image ? withBase(`/api/files/${vehicle.image}`) : '/default-vehicle.png'
   );
 
-  const quickActions = [
+  const quickActions = $derived([
     {
       id: 'vehicle-card-fuel-btn',
       feature: Features.FUEL_LOG,
@@ -56,8 +57,8 @@
       iconStyles:
         'text-green-500 hover:text-green-600 dark:text-green-400 dark:hover:text-green-200',
       icon: Fuel,
-      onclick: () => sheetStore.openSheet(FuelLogForm, m.vehicle_action_add_fuel_log(), ''),
-      ariaLabel: m.vehicle_action_add_fuel_log()
+      onclick: () => sheetStore.openSheet(FuelLogForm, configStore.configs.labelFuelTab ? `Add ${configStore.configs.labelFuelTab}` : m.vehicle_action_add_fuel_log(), ''),
+      ariaLabel: configStore.configs.labelFuelTab ? `Add ${configStore.configs.labelFuelTab}` : m.vehicle_action_add_fuel_log()
     },
     {
       id: 'vehicle-card-maintenance-btn',
@@ -67,8 +68,8 @@
         'text-amber-500 hover:text-amber-600 dark:text-amber-400 dark:hover:text-amber-200',
       icon: Wrench,
       onclick: () =>
-        sheetStore.openSheet(MaintenanceForm, m.vehicle_action_add_maintenance_log(), ''),
-      ariaLabel: m.vehicle_action_add_maintenance_log()
+        sheetStore.openSheet(MaintenanceForm, configStore.configs.labelMaintenanceTab ? `Add ${configStore.configs.labelMaintenanceTab}` : m.vehicle_action_add_maintenance_log(), ''),
+      ariaLabel: configStore.configs.labelMaintenanceTab ? `Add ${configStore.configs.labelMaintenanceTab}` : m.vehicle_action_add_maintenance_log()
     },
     {
       id: 'vehicle-card-insurance-btn',
@@ -76,8 +77,8 @@
       buttonStyles: 'hover:bg-sky-100 dark:hover:bg-sky-700',
       iconStyles: 'text-sky-500 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-200',
       icon: Shield,
-      onclick: () => sheetStore.openSheet(InsuranceForm, m.vehicle_action_add_insurance(), ''),
-      ariaLabel: m.vehicle_action_add_insurance()
+      onclick: () => sheetStore.openSheet(InsuranceForm, configStore.configs.labelInsuranceTab ? `Add ${configStore.configs.labelInsuranceTab}` : m.vehicle_action_add_insurance(), ''),
+      ariaLabel: configStore.configs.labelInsuranceTab ? `Add ${configStore.configs.labelInsuranceTab}` : m.vehicle_action_add_insurance()
     },
     {
       id: 'vehicle-card-pollution-btn',
@@ -87,8 +88,8 @@
         'text-fuchsia-500 hover:text-fuchsia-600 dark:text-fuchsia-400 dark:hover:text-fuchsia-200',
       icon: BadgeCheck,
       onclick: () =>
-        sheetStore.openSheet(PollutionCertificateForm, m.vehicle_action_add_pollution(), ''),
-      ariaLabel: m.vehicle_action_add_pollution()
+        sheetStore.openSheet(PollutionCertificateForm, configStore.configs.labelPollutionTab ? `Add ${configStore.configs.labelPollutionTab}` : m.vehicle_action_add_pollution(), ''),
+      ariaLabel: configStore.configs.labelPollutionTab ? `Add ${configStore.configs.labelPollutionTab}` : m.vehicle_action_add_pollution()
     },
     {
       id: 'vehicle-card-reminder-btn',
@@ -97,10 +98,10 @@
       iconStyles:
         'text-indigo-500 hover:text-indigo-600 dark:text-indigo-400 dark:hover:text-indigo-200',
       icon: BellRing,
-      onclick: () => sheetStore.openSheet(ReminderForm, m.vehicle_action_add_reminder(), ''),
-      ariaLabel: m.vehicle_action_add_reminder()
+      onclick: () => sheetStore.openSheet(ReminderForm, configStore.configs.labelReminderTab ? `Add ${configStore.configs.labelReminderTab}` : m.vehicle_action_add_reminder(), ''),
+      ariaLabel: configStore.configs.labelReminderTab ? `Add ${configStore.configs.labelReminderTab}` : m.vehicle_action_add_reminder()
     }
-  ];
+  ]);
 </script>
 
 <div

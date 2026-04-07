@@ -6,11 +6,25 @@
   import ResourceState from '$appui/ResourceState.svelte';
   import { reminderStore } from '$stores/reminder.svelte';
   import { vehicleStore } from '$stores/vehicle.svelte';
+  import { configStore } from '$stores/config.svelte';
   import {
     getReminderScheduleLabel,
     getRecurrenceTypeLabel,
     getReminderTypeLabel
   } from '$lib/domain/reminder';
+
+  function getReminderDisplayLabel(type: string): string {
+    switch (type) {
+      case 'maintenance':
+        return configStore.configs.labelMaintenanceTab || getReminderTypeLabel(type, m);
+      case 'insurance':
+        return configStore.configs.labelInsuranceTab || getReminderTypeLabel(type, m);
+      case 'pollution':
+        return configStore.configs.labelPollutionTab || getReminderTypeLabel(type, m);
+      default:
+        return getReminderTypeLabel(type, m);
+    }
+  }
   import { formatDate } from '$lib/helper/format.helper';
   import BellRing from '@lucide/svelte/icons/bell-ring';
   import Calendar from '@lucide/svelte/icons/calendar';
@@ -63,7 +77,7 @@
     <FeatureRecordCard
       id="reminder-item-{reminderKey(reminder)}"
       class="reminder-item bg-background/50"
-      title={getReminderTypeLabel(reminder.type, m)}
+      title={getReminderDisplayLabel(reminder.type)}
       titleIcon={BellRing}
       titleClass="text-indigo-500 dark:text-indigo-400"
     >

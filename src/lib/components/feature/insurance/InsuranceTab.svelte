@@ -9,6 +9,6 @@
 <FeatureTabShell
   title={configStore.configs.labelInsuranceTab || m.insurance_tab_title()}
   listComponent={InsuranceDetailsList}
-  addSheetTitle={m.insurance_add_action()}
+  addSheetTitle={configStore.configs.labelInsuranceTab ? `Add ${configStore.configs.labelInsuranceTab}` : m.insurance_add_action()}
   addSheetComponent={InsuranceForm}
 />

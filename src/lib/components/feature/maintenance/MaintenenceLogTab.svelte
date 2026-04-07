@@ -9,6 +9,6 @@
 <FeatureTabShell
   title={configStore.configs.labelMaintenanceTab || m.maintenance_tab_title()}
   listComponent={MaintenanceLogList}
-  addSheetTitle={m.maintenance_add_action()}
+  addSheetTitle={configStore.configs.labelMaintenanceTab ? `Add ${configStore.configs.labelMaintenanceTab}` : m.maintenance_add_action()}
   addSheetComponent={MaintenanceForm}
 />

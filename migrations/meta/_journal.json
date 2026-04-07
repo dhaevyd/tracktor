@@ -120,6 +120,13 @@
       "when": 1775002000000,
       "tag": "20260407000002_sent_at_and_custom_reason",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1775003000000,
+      "tag": "20260407000003_add_insurance_is_completed",
+      "breakpoints": true
     }
   ]
 }

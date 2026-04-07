@@ -9,6 +9,6 @@
 <FeatureTabShell
   title={configStore.configs.labelPollutionTab || m.pollution_tab_title()}
   listComponent={PollutionCertificateList}
-  addSheetTitle={m.pollution_add_action()}
+  addSheetTitle={configStore.configs.labelPollutionTab ? `Add ${configStore.configs.labelPollutionTab}` : m.pollution_add_action()}
   addSheetComponent={PollutionCertificateForm}
 />

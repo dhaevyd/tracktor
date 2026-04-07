@@ -1,6 +1,6 @@
 <script lang="ts">
   import CrudActionsMenu from '$appui/CrudActionsMenu.svelte';
-  import { deleteInsurance } from '$lib/services/insurance.service';
+  import { deleteInsurance, markInsuranceCompleted } from '$lib/services/insurance.service';
   import type { Insurance } from '$lib/domain';
   import { toast } from 'svelte-sonner';
   import { sheetStore } from '$stores/sheet.svelte';
@@ -20,6 +20,17 @@
       }
     });
   };
+
+  const toggleCompleted = () => {
+    markInsuranceCompleted(insurance, !insurance.isCompleted).then((res) => {
+      if (res.status === 'OK') {
+        toast.success(insurance.isCompleted ? 'Insurance marked as active.' : 'Insurance marked as completed.');
+        onaction();
+      } else {
+        toast.error(res.error || 'Failed to update insurance.');
+      }
+    });
+  };
 </script>
 
 <CrudActionsMenu
@@ -33,4 +44,11 @@
   deleteLabel={m.insurance_menu_delete()}
   onEdit={() => sheetStore.openSheet(InsuranceForm, m.insurance_menu_sheet_title(), '', insurance)}
   onDelete={deleteIns}
+  extraItems={[
+    {
+      id: 'insurance-menu-toggle-completed',
+      label: insurance.isCompleted ? 'Mark as Active' : 'Mark as Completed',
+      onclick: toggleCompleted
+    }
+  ]}
 />

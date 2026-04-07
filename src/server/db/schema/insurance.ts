@@ -21,5 +21,6 @@ export const insuranceTable = table('insurances', {
   cost: t.real().notNull(),
   notes: t.text(),
   attachment: t.text(),
+  isCompleted: t.integer({ mode: 'boolean' }).notNull().default(false),
   ...timestamps
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Badge from '$ui/badge/badge.svelte';
   import Shield from '@lucide/svelte/icons/shield';
   import Calendar from '@lucide/svelte/icons/calendar';
   import Hash from '@lucide/svelte/icons/hash';
@@ -51,6 +52,12 @@
       titleIcon={Shield}
       titleClass="text-blue-400"
     >
+      {#snippet headerExtras()}
+        {#if ins.isCompleted}
+          <Badge variant="secondary">Completed</Badge>
+        {/if}
+      {/snippet}
+
       {#snippet actions()}
         <InsuranceContextMenu
           insurance={ins}

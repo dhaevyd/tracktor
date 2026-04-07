@@ -67,7 +67,7 @@ async function buildInsuranceNotifications(vehicleId: string): Promise<Generated
   });
 
   return policies
-    .filter((policy) => policy.endDate)
+    .filter((policy) => policy.endDate && !policy.isCompleted)
     .flatMap((policy) => {
       const expiryDate = new Date(policy.endDate!);
       const daysUntilExpiry = getDaysUntil(expiryDate);

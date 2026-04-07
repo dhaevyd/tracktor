@@ -14,7 +14,7 @@
 <FeatureTabShell
   title={configStore.configs.labelFuelTab || nav_fuel_logs()}
   listComponent={FuelLogList}
-  addSheetTitle={fuel_add_title()}
+  addSheetTitle={configStore.configs.labelFuelTab ? `Add ${configStore.configs.labelFuelTab}` : fuel_add_title()}
   addSheetComponent={FuelLogForm}
   importSheetTitle={fuel_import_title()}
   importSheetComponent={FuelLogImportForm}

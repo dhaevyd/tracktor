@@ -10,7 +10,7 @@
 <FeatureTabShell
   title={configStore.configs.labelReminderTab || m.reminder_tab_title()}
   listComponent={ReminderList}
-  addSheetTitle={m.reminder_add_action()}
+  addSheetTitle={configStore.configs.labelReminderTab ? `Add ${configStore.configs.labelReminderTab}` : m.reminder_add_action()}
   addSheetComponent={ReminderForm}
   addSheetData={() => ({ vehicleId: vehicleStore.selectedId })}
 />

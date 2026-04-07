@@ -36,6 +36,7 @@ export interface Insurance {
   cost: number;
   notes: string | null;
   attachment: string | null;
+  isCompleted: boolean;
 }
 
 const insuranceRecurrenceOptions = Object.keys(
@@ -73,7 +74,8 @@ export const insuranceSchema = z.object({
   recurrenceInterval: z.number().int().positive().default(1),
   cost: z.float32().positive(),
   notes: z.string().nullable(),
-  attachment: z.string().nullable()
+  attachment: z.string().nullable(),
+  isCompleted: z.boolean().default(false)
 });
 
 export type InsuranceSchema = typeof insuranceSchema;

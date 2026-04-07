@@ -47,6 +47,24 @@ export const saveInsurance = async (insurance: Insurance): Promise<Response<Insu
   return res;
 };
 
+export const markInsuranceCompleted = async (
+  insurance: Insurance,
+  isCompleted: boolean
+): Promise<Response<Insurance>> => {
+  const res: Response<Insurance> = { status: 'OK' };
+  try {
+    const response = await apiClient.patch(
+      `/vehicles/${insurance.vehicleId}/insurance/${insurance.id}`,
+      { isCompleted }
+    );
+    res.data = response.data;
+  } catch (e: any) {
+    res.status = 'ERROR';
+    res.error = e.response?.data?.message || 'Failed to update insurance.';
+  }
+  return res;
+};
+
 export const deleteInsurance = async (insurance: Insurance): Promise<Response<string>> => {
   const res: Response<string> = { status: 'OK' };
   try {
