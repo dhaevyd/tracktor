@@ -49,6 +49,20 @@ export const savePucc = async (
   return res;
 };
 
+export const setPuccCompleted = async (
+  pucc: PollutionCertificate,
+  isCompleted: boolean
+): Promise<Response<PollutionCertificate>> => {
+  try {
+    const { data } = await apiClient.patch(`/vehicles/${pucc.vehicleId}/pucc/${pucc.id}`, {
+      isCompleted
+    });
+    return { status: 'OK', data };
+  } catch (e: any) {
+    return { status: 'ERROR', error: e.response?.data?.message };
+  }
+};
+
 export const deletePucc = async (pucc: PollutionCertificate): Promise<Response<string>> => {
   const res: Response<string> = { status: 'OK' };
   try {

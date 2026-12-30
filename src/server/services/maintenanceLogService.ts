@@ -3,6 +3,7 @@ import { db } from '../db/index';
 import { eq } from 'drizzle-orm';
 import type { ApiResponse } from '$lib/response';
 import { validateVehicleExists, performDelete } from '../utils/serviceUtils';
+import { editableFields } from './domain-payload.helper';
 import { createSuccessResponse, requireRecord } from './service-response.helper';
 
 type MaintenanceLogPayload = {
@@ -16,7 +17,8 @@ type MaintenanceLogPayload = {
 
 export const addMaintenanceLog = async (
   vehicleId: string,
-  maintenanceLogData: MaintenanceLogPayload
+  maintenanceLogData: MaintenanceLogPayload,
+  createdBy: string | null = null
 ): Promise<ApiResponse> => {
   await validateVehicleExists(vehicleId);
 
@@ -25,6 +27,7 @@ export const addMaintenanceLog = async (
     .values({
       ...maintenanceLogData,
       vehicleId: vehicleId,
+      createdBy,
       id: undefined
     })
     .returning();
@@ -57,9 +60,7 @@ export const updateMaintenanceLog = async (
   await getMaintenanceLogById(id);
   const updatedLog = await db
     .update(schema.maintenanceLogTable)
-    .set({
-      ...maintenanceLogData
-    })
+    .set(editableFields(maintenanceLogData))
     .where(eq(schema.maintenanceLogTable.id, id))
     .returning();
   return createSuccessResponse(updatedLog[0], 'Maintenance log updated successfully.');

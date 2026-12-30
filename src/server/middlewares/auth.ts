@@ -5,12 +5,21 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { CorsMiddleware } from './cors';
 import { AppError, Status } from '$server/exceptions/AppError';
 import { validateSession, getUsersCount } from '$server/services/authService';
+import { isAllowed } from '$server/services/accessService';
+import { isManager } from '$lib/domain/roles';
 
-const BYPASS_PATHS = ['/api/auth', '/api/files/', '/api/health', '/api/config/branding'];
+// Matched against route ids, never the raw URL: the URL can be percent-encoded, locale-prefixed
+// or under a base path and still reach the same handler.
+const PUBLIC_ROUTES = new Set([
+  '/api/auth',
+  '/api/auth/register',
+  '/api/health',
+  '/api/config/branding'
+]);
 
 export class AuthMiddleware extends BaseMiddleware {
   protected async process(event: RequestEvent): Promise<MiddlewareResult> {
-    if (!this.requiresAuth(event.url.pathname)) {
+    if (!this.requiresAuth(event.route.id)) {
       return { continue: true };
     }
     return await this.handleAuthentication(event);
@@ -59,6 +68,32 @@ export class AuthMiddleware extends BaseMiddleware {
         };
       }
 
+      const method = event.request.method;
+      // Admins may do everything, whatever it says; a backup being restored is large to read twice.
+      const body =
+        !isManager(user.role) && (method === 'POST' || method === 'PUT' || method === 'PATCH')
+          ? await event.request
+              .clone()
+              .json()
+              .catch(() => undefined) // uploads are not JSON
+          : undefined;
+      const allowed = await isAllowed(user, {
+        method,
+        routeId: event.route.id!,
+        params: event.params,
+        body
+      });
+      if (!allowed) {
+        return {
+          response: this.createAuthErrorResponse(
+            'You do not have permission to do that.',
+            Status.FORBIDDEN,
+            event.request
+          ),
+          continue: false
+        };
+      }
+
       // Add user to locals for use in route handlers
       event.locals.user = user;
       return { continue: true };
@@ -78,19 +113,10 @@ export class AuthMiddleware extends BaseMiddleware {
     }
   }
 
-  private requiresAuth(pathname: string): boolean {
-    // Skip auth if disabled in config
-    if (env.DISABLE_AUTH) {
-      return false;
-    }
-
-    // Only apply auth for API endpoints
-    if (!pathname.startsWith('/api')) {
-      return false;
-    }
-
-    // Check if pathname should be bypassed
-    return !BYPASS_PATHS.some((path) => pathname.startsWith(path));
+  private requiresAuth(routeId: string | null): boolean {
+    if (env.DISABLE_AUTH) return false;
+    if (!routeId?.startsWith('/api')) return false;
+    return !PUBLIC_ROUTES.has(routeId);
   }
 
   private createAuthErrorResponse(

@@ -13,31 +13,32 @@ The feature toggle system allows you to enable or disable specific features thro
 
 ## Available Features
 
-The following features can be toggled:
+Overview, Fuel Log, Maintenance, Tyre Health and Reminders are always on. These can be switched off:
 
-1. **Fuel Log** - Track and manage fuel consumption and refueling history
-2. **Maintenance** - Record and schedule vehicle maintenance activities
-3. **PUCC** - Manage Pollution Under Control Certificate records
-4. **Reminders** - Set and receive reminders for important vehicle events
-5. **Insurance** - Manage vehicle insurance details and renewals
-6. **Overview** - Display overview dashboard with key vehicle metrics
+| Tab        | Key                |
+| ---------- | ------------------ |
+| Insurance  | `featureInsurance` |
+| Road Tax   | `featureRoadTax`   |
+| Inspection | `featureNct`       |
+| Pollution  | `featurePucc`      |
+
+The list is `OPTIONAL_FEATURES` in `src/lib/domain/features.ts`.
 
 ## Configuration
 
-Features are configured through the Settings page under the "Features" tab. Each feature has a checkbox that can be toggled on or off.
+An admin changes them in Settings, under **Features**:
 
-### Database Storage
+- **All vehicles** switches a tab off everywhere. Stored in the `configs` table as `'true'` or `'false'`.
+- **Per vehicle** hides a tab for one vehicle. Stored as a list of keys in `vehicles.hidden_features`
+  and saved with `PATCH /api/vehicles/[id]`.
 
-Feature toggles are stored in the `configs` table with the following keys:
+The inspection tab is called NCT unless another name (MOT, TÜV) is given there; it is stored as
+`inspectionName`.
 
-- `featureFuelLog`
-- `featureMaintenance`
-- `featurePucc`
-- `featureReminders`
-- `featureInsurance`
-- `featureOverview`
+Either way the tab, its overview row and its alerts go away. The records are kept.
 
-Values are stored as strings: `'true'` or `'false'`
+In components, use `isTabOn('featureNct')` from `$lib/helper/feature.helper`, which checks both for
+the selected vehicle.
 
 ## Usage in Code
 
@@ -115,7 +116,8 @@ if (isAnyFeatureEnabled([Features.INSURANCE, Features.PUCC])) {
 import { configStore } from '$stores/config.svelte';
 
 // In a Svelte component
-let showFuelLog = $derived(configStore.configs.featureFuelLog);
+// Everyone's setting only; use isTabOn to take the vehicle into account
+let insuranceOn = $derived(configStore.configs.featureInsurance);
 ```
 
 ## Conditional Navigation
@@ -124,15 +126,11 @@ You can use feature flags to conditionally show/hide navigation items:
 
 ```svelte
 <script>
-  import { configStore } from '$stores/config.svelte';
+  import { isTabOn } from '$lib/helper/feature.helper';
 </script>
 
-{#if configStore.configs.featureFuelLog}
-  <NavItem href="/fuel-log">Fuel Log</NavItem>
-{/if}
-
-{#if configStore.configs.featureMaintenance}
-  <NavItem href="/maintenance">Maintenance</NavItem>
+{#if isTabOn('featureInsurance')}
+  <NavItem href="/dashboard/insurance">Insurance</NavItem>
 {/if}
 ```
 

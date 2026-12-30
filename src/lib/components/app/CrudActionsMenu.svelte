@@ -1,5 +1,6 @@
 <script lang="ts">
   import DeleteConfirmation from '$appui/DeleteConfirmation.svelte';
+  import { authStore } from '$stores/auth.svelte';
   import Button from '$ui/button/button.svelte';
   import * as DropdownMenu from '$ui/dropdown-menu';
   import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
@@ -12,6 +13,8 @@
   }
 
   interface Props {
+    /** What this menu changes. The menu is left out for people who may not change it. */
+    record: object;
     menuId: string;
     triggerId: string;
     contentId: string;
@@ -26,6 +29,7 @@
   }
 
   let {
+    record,
     menuId,
     triggerId,
     contentId,
@@ -54,26 +58,28 @@
 </script>
 
 <div id={menuId} class="flex flex-row justify-end">
-  <DropdownMenu.Root>
-    <DropdownMenu.Trigger
-      id={triggerId}
-      class="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-    >
-      {#snippet child({ props })}
-        <Button variant="ghost" size="icon" {...props}>
-          <EllipsisVertical />
-          <span class="sr-only">{openLabel}</span>
-        </Button>
-      {/snippet}
-    </DropdownMenu.Trigger>
-    <DropdownMenu.Content id={contentId} align="end" class="w-32">
-      {#each actionItems as item (item.id)}
-        <DropdownMenu.Item id={item.id} variant={item.variant} onclick={item.onclick}>
-          {item.label}
-        </DropdownMenu.Item>
-      {/each}
-    </DropdownMenu.Content>
-  </DropdownMenu.Root>
+  {#if authStore.canChange(record)}
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger
+        id={triggerId}
+        class="data-[state=open]:bg-muted text-muted-foreground flex size-8"
+      >
+        {#snippet child({ props })}
+          <Button variant="ghost" size="icon" {...props}>
+            <EllipsisVertical />
+            <span class="sr-only">{openLabel}</span>
+          </Button>
+        {/snippet}
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content id={contentId} align="end" class="w-auto min-w-32">
+        {#each actionItems as item (item.id)}
+          <DropdownMenu.Item id={item.id} variant={item.variant} onclick={item.onclick}>
+            {item.label}
+          </DropdownMenu.Item>
+        {/each}
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+  {/if}
 </div>
 
 <DeleteConfirmation

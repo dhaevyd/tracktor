@@ -1,4 +1,4 @@
-import { error, json } from '@sveltejs/kit';
+import { error, isHttpError } from '@sveltejs/kit';
 import { ZodError } from 'zod';
 import { AppError } from '$server/exceptions/AppError';
 
@@ -11,7 +11,8 @@ export function rethrowRouteError(err: unknown, fallbackMessage = 'Internal serv
     throw error(err.status, err.message);
   }
 
-  if (err instanceof Error && 'status' in err) {
+  // Errors raised with `error()` already carry their status; they do not extend Error.
+  if (isHttpError(err) || (err instanceof Error && 'status' in err)) {
     throw err;
   }
 
@@ -28,25 +29,5 @@ export async function withRouteErrorHandling<T>(
   } catch (err) {
     console.error(label, err);
     rethrowRouteError(err, fallbackMessage);
-  }
-}
-
-export async function withJsonErrorHandling<T>(
-  label: string,
-  handler: () => Promise<T>,
-  message: string,
-  status = 500
-): Promise<T | Response> {
-  try {
-    return await handler();
-  } catch (err) {
-    console.error(label, err);
-    return json(
-      {
-        success: false,
-        message
-      },
-      { status }
-    );
   }
 }

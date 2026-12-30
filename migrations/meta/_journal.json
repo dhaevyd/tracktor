@@ -127,6 +127,90 @@
       "when": 1775003000000,
       "tag": "20260407000003_add_insurance_is_completed",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1784730083182,
+      "tag": "20260722141500_add_road_tax_nct_tyre_health",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1784744141395,
+      "tag": "20260722181541_normalize_low_tread_tyres",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1784814819061,
+      "tag": "20260723145321_normalize_tyre_tread_health",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1784817091045,
+      "tag": "20260723153000_add_vehicle_tyre_health_image",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1785122100000,
+      "tag": "20260727135500_add_spare_tyre_position",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1794931200000,
+      "tag": "20261117170000_add_vehicle_license_plate_country",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1798416000000,
+      "tag": "20261228180000_add_record_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1798632000000,
+      "tag": "20261230120000_add_user_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1798635600000,
+      "tag": "20261230130000_add_vehicle_features_and_pollution_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1798639200000,
+      "tag": "20261230140000_add_nct_booking",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1798642800000,
+      "tag": "20261230150000_add_record_author",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1798646400000,
+      "tag": "20261230160000_allow_spare_tyre",
+      "breakpoints": true
     }
   ]
 }

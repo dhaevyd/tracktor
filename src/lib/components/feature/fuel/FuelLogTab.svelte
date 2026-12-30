@@ -8,13 +8,12 @@
     fuel_import_title,
     fuel_add_title
   } from '$lib/paraglide/messages/_index.js';
-  import { configStore } from '$stores/config.svelte';
 </script>
 
 <FeatureTabShell
-  title={configStore.configs.labelFuelTab || nav_fuel_logs()}
+  title={nav_fuel_logs()}
   listComponent={FuelLogList}
-  addSheetTitle={configStore.configs.labelFuelTab ? `Add ${configStore.configs.labelFuelTab}` : fuel_add_title()}
+  addSheetTitle={fuel_add_title()}
   addSheetComponent={FuelLogForm}
   importSheetTitle={fuel_import_title()}
   importSheetComponent={FuelLogImportForm}

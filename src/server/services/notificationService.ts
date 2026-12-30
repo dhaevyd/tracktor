@@ -4,6 +4,9 @@ import {
   NOTIFICATION_SOURCES,
   NOTIFICATION_TYPES
 } from '$lib/domain/notification';
+import type { OptionalFeature } from '$lib/domain/features';
+import { latestNct } from '$lib/domain/nct';
+import { format } from 'date-fns';
 import { and, eq, inArray } from 'drizzle-orm';
 
 import { db } from '$server/db';
@@ -18,6 +21,7 @@ import {
 } from './notification-service.helper';
 import { createFailureResponse, createSuccessResponse } from './service-response.helper';
 import { getAppConfigByKey } from './configService';
+import { getInspectionName } from './inspection-name.helper';
 
 type NotificationType = keyof typeof NOTIFICATION_TYPES;
 type NotificationSource = keyof typeof NOTIFICATION_SOURCES;
@@ -29,6 +33,8 @@ const CHANNEL_BY_TYPE: Record<NotificationType, NotificationChannel> = {
   maintenance: 'information',
   insurance: 'alert',
   pollution: 'alert',
+  roadTax: 'alert',
+  nct: 'alert',
   registration: 'alert',
   information: 'information'
 };
@@ -94,7 +100,7 @@ async function buildPuccNotifications(vehicleId: string): Promise<GeneratedNotif
   });
 
   return certificates
-    .filter((certificate) => certificate.expiryDate)
+    .filter((certificate) => certificate.expiryDate && !certificate.isCompleted)
     .flatMap((certificate) => {
       const expiryDate = new Date(certificate.expiryDate!);
       const daysUntilExpiry = getDaysUntil(expiryDate);
@@ -119,22 +125,129 @@ async function buildPuccNotifications(vehicleId: string): Promise<GeneratedNotif
     });
 }
 
-async function buildAvailableNotifications(vehicleId: string): Promise<GeneratedNotification[]> {
-  let puccEnabled = true;
+async function isFeatureEnabled(key: OptionalFeature): Promise<boolean> {
   try {
-    const puccConfig = await getAppConfigByKey('featurePucc');
-    if (puccConfig.success) puccEnabled = puccConfig.data?.value !== 'false';
+    const config = await getAppConfigByKey(key);
+    return !config.success || config.data?.value !== 'false';
   } catch {
-    // key not in DB yet — default to enabled
+    return true;
+  }
+}
+
+async function buildRoadTaxNotifications(vehicleId: string): Promise<GeneratedNotification[]> {
+  const records = await db.query.roadTaxTable.findMany({
+    where: (record, { eq }) => eq(record.vehicleId, vehicleId)
+  });
+  const current = records.toSorted((a, b) => b.renewalDate.localeCompare(a.renewalDate))[0];
+  if (!current?.expiryDate || current.isCompleted) return [];
+
+  const expiryDate = new Date(current.expiryDate);
+  const daysUntilExpiry = getDaysUntil(expiryDate);
+  if (daysUntilExpiry > 30) return [];
+
+  return [
+    {
+      vehicleId,
+      type: 'roadTax',
+      channel: CHANNEL_BY_TYPE.roadTax,
+      message: formatExpiryMessage(
+        'Road tax',
+        current.referenceNumber || 'record',
+        daysUntilExpiry
+      ),
+      source: 'system',
+      dueDate: expiryDate.toISOString(),
+      notificationKey: `road-tax:${current.id}:${current.expiryDate}`
+    }
+  ];
+}
+
+/** A calendar day the way this install writes dates. */
+async function formatDay(day: Date): Promise<string> {
+  try {
+    return format(day, (await getAppConfigByKey('dateFormat')).data?.value || 'dd/MM/yyyy');
+  } catch {
+    return format(day, 'dd/MM/yyyy');
+  }
+}
+
+async function buildNctNotifications(vehicleId: string): Promise<GeneratedNotification[]> {
+  const records = await db.query.nctTable.findMany({
+    where: (record, { eq }) => eq(record.vehicleId, vehicleId)
+  });
+  const current = latestNct(records);
+  if (!current?.expiryDate || current.renewalStatus === 'completed') return [];
+
+  const name = await getInspectionName();
+  const booked = current.bookedDate ? new Date(`${current.bookedDate}T00:00:00`) : null;
+  const daysUntilTest = booked ? getDaysUntil(booked) : null;
+  const about = { vehicleId, type: 'nct', channel: CHANNEL_BY_TYPE.nct, source: 'system' } as const;
+  const notifications: GeneratedNotification[] = [];
+
+  const expiryDate = new Date(current.expiryDate);
+  const daysUntilExpiry = getDaysUntil(expiryDate);
+  if (daysUntilExpiry <= 30) {
+    let message = formatExpiryMessage(
+      `${name} certificate`,
+      current.certificateNumber || 'record',
+      daysUntilExpiry
+    );
+    if (booked) {
+      const day = await formatDay(booked);
+      message +=
+        daysUntilTest! < 0 ? `, test on ${day} has no result yet` : `, test booked for ${day}`;
+    }
+    notifications.push({
+      ...about,
+      message,
+      dueDate: expiryDate.toISOString(),
+      notificationKey: `nct:${current.id}:${current.expiryDate}`
+    });
   }
 
-  const [reminders, insurances, puccCertificates] = await Promise.all([
+  if (booked && (daysUntilTest === 0 || daysUntilTest === 1)) {
+    const at = current.bookedTime ? ` at ${current.bookedTime}` : '';
+    const where = current.bookedCentre ? `, ${current.bookedCentre}` : '';
+    notifications.push({
+      ...about,
+      message: `${name} test ${daysUntilTest === 0 ? 'today' : 'tomorrow'}${at}${where}`,
+      dueDate: booked.toISOString(),
+      notificationKey: `nct-test:${current.id}:${current.bookedDate}`
+    });
+  }
+
+  return notifications;
+}
+
+async function buildAvailableNotifications(vehicleId: string): Promise<GeneratedNotification[]> {
+  const vehicle = await db.query.vehicleTable.findFirst({
+    where: (vehicles, { eq }) => eq(vehicles.id, vehicleId),
+    columns: { hiddenFeatures: true }
+  });
+  /** Nothing is sent for a tab that is switched off, for everyone or for this vehicle. */
+  const whenOn = async (
+    feature: OptionalFeature,
+    build: (vehicleId: string) => Promise<GeneratedNotification[]>
+  ) =>
+    vehicle?.hiddenFeatures.includes(feature) || !(await isFeatureEnabled(feature))
+      ? []
+      : build(vehicleId);
+
+  const [reminders, insurances, puccCertificates, roadTaxes, nctRecords] = await Promise.all([
     buildReminderNotifications(vehicleId),
-    buildInsuranceNotifications(vehicleId),
-    puccEnabled ? buildPuccNotifications(vehicleId) : Promise.resolve([])
+    whenOn('featureInsurance', buildInsuranceNotifications),
+    whenOn('featurePucc', buildPuccNotifications),
+    whenOn('featureRoadTax', buildRoadTaxNotifications),
+    whenOn('featureNct', buildNctNotifications)
   ]);
 
-  return sortNotificationsByDueDate([...reminders, ...insurances, ...puccCertificates]);
+  return sortNotificationsByDueDate([
+    ...reminders,
+    ...insurances,
+    ...puccCertificates,
+    ...roadTaxes,
+    ...nctRecords
+  ]);
 }
 
 async function removeStaleNotifications(vehicleId: string, activeKeys: Set<string>): Promise<void> {

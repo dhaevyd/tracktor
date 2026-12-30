@@ -4,7 +4,7 @@
   import Input from '$appui/input.svelte';
   import { Textarea } from '$ui/textarea';
   import {
-    REMINDER_TYPES,
+    availableReminderTypes,
     REMINDER_SCHEDULES,
     REMINDER_RECURRENCE_TYPES,
     reminderSchema,
@@ -29,23 +29,14 @@
   import { saveReminder } from '$lib/services/reminder.service';
   import { toast } from 'svelte-sonner';
   import * as m from '$lib/paraglide/messages';
-  import { configStore } from '$stores/config.svelte';
-
-  function getReminderDisplayLabel(type: string): string {
-    switch (type) {
-      case 'maintenance':
-        return configStore.configs.labelMaintenanceTab || getReminderTypeLabel(type, m);
-      case 'insurance':
-        return configStore.configs.labelInsuranceTab || getReminderTypeLabel(type, m);
-      case 'pollution':
-        return configStore.configs.labelPollutionTab || getReminderTypeLabel(type, m);
-      default:
-        return getReminderTypeLabel(type, m);
-    }
-  }
+  import { isTabOn } from '$lib/helper/feature.helper';
 
   let { data }: { data?: Partial<Reminder> } = $props();
   let processing = $state(false);
+  const tabs = $derived({
+    featureInsurance: isTabOn('featureInsurance'),
+    featurePucc: isTabOn('featurePucc')
+  });
 
   const form = superForm(defaults(zod4(reminderSchema)), {
     validators: zod4(reminderSchema),
@@ -114,9 +105,9 @@
     <Form.Field {form} name="dueDate" class="w-full">
       <Form.Control>
         {#snippet children({ props })}
-          <FormLabel description={m.reminder_form_due_date_desc()} required
-            >{m.reminder_form_due_date_label()}</FormLabel
-          >
+          <FormLabel description={m.reminder_form_due_date_desc()} required>
+            {m.reminder_form_due_date_label()}
+          </FormLabel>
           <Input {...props} bind:value={$formData.dueDate} type="calendar" icon={Calendar1} />
         {/snippet}
       </Form.Control>
@@ -138,21 +129,21 @@
     <Form.Field {form} name="type" class="w-full">
       <Form.Control>
         {#snippet children({ props })}
-          <FormLabel description={m.reminder_form_type_desc()} required
-            >{m.reminder_form_type_label()}</FormLabel
-          >
+          <FormLabel description={m.reminder_form_type_desc()} required>
+            {m.reminder_form_type_label()}
+          </FormLabel>
           <Select.Root bind:value={$formData.type} type="single">
             <Select.Trigger {...props} class="w-full">
               <div class="flex items-center gap-2">
                 <Layers class="h-4 w-4" />
-                <span
-                  >{$formData.type ? getReminderDisplayLabel($formData.type) : 'Select type'}</span
-                >
+                <span>
+                  {$formData.type ? getReminderTypeLabel($formData.type, m) : 'Select type'}
+                </span>
               </div>
             </Select.Trigger>
             <Select.Content>
-              {#each Object.keys(REMINDER_TYPES) as value}
-                <Select.Item {value}>{getReminderDisplayLabel(value)}</Select.Item>
+              {#each availableReminderTypes(tabs, data?.type) as value}
+                <Select.Item {value}>{getReminderTypeLabel(value, m)}</Select.Item>
               {/each}
             </Select.Content>
           </Select.Root>
@@ -164,9 +155,9 @@
     <Form.Field {form} name="remindSchedule" class="w-full">
       <Form.Control>
         {#snippet children({ props })}
-          <FormLabel description={m.reminder_form_schedule_desc()} required
-            >{m.reminder_form_schedule_label()}</FormLabel
-          >
+          <FormLabel description={m.reminder_form_schedule_desc()} required>
+            {m.reminder_form_schedule_label()}
+          </FormLabel>
           <Select.Root bind:value={$formData.remindSchedule} type="single">
             <Select.Trigger {...props} class="w-full">
               <div class="flex items-center gap-2">
@@ -192,9 +183,9 @@
     <Form.Field {form} name="recurrenceType" class="w-full">
       <Form.Control>
         {#snippet children({ props })}
-          <FormLabel description={m.reminder_form_recurrence_type_desc()}
-            >{m.reminder_form_recurrence_type_label()}</FormLabel
-          >
+          <FormLabel description={m.reminder_form_recurrence_type_desc()}>
+            {m.reminder_form_recurrence_type_label()}
+          </FormLabel>
           <Select.Root bind:value={$formData.recurrenceType} type="single">
             <Select.Trigger {...props} class="w-full">
               <div class="flex items-center gap-2">
@@ -241,9 +232,9 @@
       <Form.Field {form} name="recurrenceEndDate" class="w-full">
         <Form.Control>
           {#snippet children({ props })}
-            <FormLabel description={m.reminder_form_recurrence_end_date_desc()}
-              >{m.reminder_form_recurrence_end_date_label()}</FormLabel
-            >
+            <FormLabel description={m.reminder_form_recurrence_end_date_desc()}>
+              {m.reminder_form_recurrence_end_date_label()}
+            </FormLabel>
             <Input
               {...props}
               bind:value={$formData.recurrenceEndDate}
@@ -259,9 +250,9 @@
     <Form.Field {form} name="note" class="w-full">
       <Form.Control>
         {#snippet children({ props })}
-          <FormLabel description={m.reminder_form_note_desc()}
-            >{m.reminder_form_note_label()}</FormLabel
-          >
+          <FormLabel description={m.reminder_form_note_desc()}>
+            {m.reminder_form_note_label()}
+          </FormLabel>
           <Textarea
             {...props}
             placeholder={m.reminder_form_note_placeholder()}

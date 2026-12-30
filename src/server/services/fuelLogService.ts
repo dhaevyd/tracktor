@@ -2,11 +2,13 @@ import * as schema from '../db/schema/index';
 import { db } from '../db/index';
 import { eq } from 'drizzle-orm';
 import type { ApiResponse } from '$lib/response';
+import { recentFills } from '$lib/domain/fuel-overview';
 import {
   validateVehicleExists,
   validateVehicleExistsByLicensePlate,
   performDelete
 } from '../utils/serviceUtils';
+import { editableFields } from './domain-payload.helper';
 import { createSuccessResponse, requireRecord } from './service-response.helper';
 
 type FuelLogPayload = {
@@ -22,7 +24,8 @@ type FuelLogPayload = {
 
 export const addFuelLog = async (
   vehicleId: string,
-  fuelLogData: FuelLogPayload
+  fuelLogData: FuelLogPayload,
+  createdBy: string | null = null
 ): Promise<ApiResponse> => {
   await validateVehicleExists(vehicleId);
   const fuelLog = await db
@@ -30,6 +33,7 @@ export const addFuelLog = async (
     .values({
       ...fuelLogData,
       vehicleId: vehicleId,
+      createdBy,
       id: undefined
     })
     .returning();
@@ -58,18 +62,34 @@ export const getFuelLogs = async (vehicleId: string): Promise<ApiResponse> => {
     orderBy: (log, { asc }) => [asc(log.date), asc(log.odometer)]
   });
 
+  const toMileage = (distance: number, fuel: number): number => {
+    let mileage: number;
+    if (mileageFormat === 'fuel-per-distance') {
+      // Fuel per 100 distance units (e.g., L/100km, gal/100mi)
+      mileage = (fuel / distance) * 100;
+    } else if (mileageFormat === 'uk-mpg' && distanceUnit === 'mile' && volumeUnit === 'liter') {
+      // Miles per imperial gallon (mpg)
+      mileage = (distance / fuel) * 4.546;
+    } else {
+      // Distance per fuel unit (e.g., km/L, mpg) - default
+      mileage = distance / fuel;
+    }
+    return parseFloat(mileage.toFixed(2));
+  };
+
   // Calculate mileage
   const mileageData = fuelLogs.map((log, index, arr) => {
-    // mileage can only be calculated for a full tank and a previous log is needed
-    // also need valid odometer and fuel amount values
-    if (
-      index === 0 ||
-      !log.filled ||
-      log.missedLast ||
-      log.odometer === null ||
-      log.fuelAmount === null
-    ) {
+    // a previous log, a valid odometer and a fuel amount are always needed
+    if (index === 0 || log.missedLast || log.odometer === null || log.fuelAmount === null) {
       return { ...log, mileage: null };
+    }
+
+    // Without a full tank there is nothing exact to measure, so average the recent fills.
+    if (!log.filled) {
+      const recent = recentFills(arr, index);
+      return recent
+        ? { ...log, mileage: toMileage(recent.distance, recent.fuel), mileageEstimated: true }
+        : { ...log, mileage: null };
     }
 
     // find the previous full tank log that serves as a starting point
@@ -108,20 +128,7 @@ export const getFuelLogs = async (vehicleId: string): Promise<ApiResponse> => {
       return { ...log, mileage: null };
     }
 
-    // Calculate mileage based on format
-    let mileage: number;
-    if (mileageFormat === 'fuel-per-distance') {
-      // Fuel per 100 distance units (e.g., L/100km, gal/100mi)
-      mileage = (totalFuel / distance) * 100;
-    } else if (mileageFormat === 'uk-mpg' && distanceUnit === 'mile' && volumeUnit === 'liter') {
-      // Miles per imperial gallon (mpg)
-      mileage = (distance / totalFuel) * 4.546;
-    } else {
-      // Distance per fuel unit (e.g., km/L, mpg) - default
-      mileage = distance / totalFuel;
-    }
-
-    return { ...log, mileage: parseFloat(mileage.toFixed(2)) };
+    return { ...log, mileage: toMileage(distance, totalFuel) };
   });
   return createSuccessResponse(mileageData);
 };
@@ -152,9 +159,7 @@ export const updateFuelLog = async (
 
   const updatedLog = await db
     .update(schema.fuelLogTable)
-    .set({
-      ...fuelLogData
-    })
+    .set(editableFields(fuelLogData))
     .where(eq(schema.fuelLogTable.id, id))
     .returning();
   return createSuccessResponse(updatedLog[0], 'Fuel log updated successfully.');

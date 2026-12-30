@@ -28,6 +28,21 @@ export const seedData = async () => {
 const seedDefaultConfig = async () => {
   const defaultConfigs = [
     {
+      key: 'featureRoadTax',
+      value: 'true',
+      description: 'Enable Road Tax tracking'
+    },
+    {
+      key: 'featureNct',
+      value: 'true',
+      description: 'Enable NCT tracking'
+    },
+    {
+      key: 'featureTyreHealth',
+      value: 'true',
+      description: 'Enable tyre health tracking'
+    },
+    {
       key: 'notificationProcessingEnabled',
       value: 'true',
       description: 'Enable scheduled processing of notification providers'

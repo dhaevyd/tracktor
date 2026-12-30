@@ -30,6 +30,7 @@ import {
   getPendingNotificationsForChannels
 } from './notificationService';
 import { getAppConfigByKey } from './configService';
+import { getInspectionName } from './inspection-name.helper';
 
 type DispatchResult = {
   providerId: string;
@@ -51,7 +52,7 @@ async function sendWebhookNotification(
       method: config.method,
       headers: buildWebhookHeaders(config),
       body: JSON.stringify({
-        title: 'Tracktor Notifications',
+        title: 'Glovebox Notifications',
         notificationCount: notifications.length,
         notifications,
         timestamp: new Date().toISOString()
@@ -91,10 +92,11 @@ async function sendWebhookNotification(
 
 async function sendGotifyNotification(
   provider: NotificationProviderWithParsedConfig,
-  notifications: Notification[]
+  notifications: Notification[],
+  inspectionName: string
 ): Promise<DispatchResult> {
   const config = provider.config as GotifyProviderConfig;
-  const groups = groupNotifications(notifications);
+  const groups = groupNotifications(notifications, inspectionName);
 
   try {
     const response = await fetch(`${config.serverUrl}/message?token=${config.appToken}`, {
@@ -103,7 +105,7 @@ async function sendGotifyNotification(
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        title: `Tracktor Notification Summary`,
+        title: `Glovebox Notification Summary`,
         message: generatePlainTextDigest(groups, notifications.length),
         priority: config.priority
       })
@@ -161,7 +163,8 @@ async function sendNotificationsToProvider(
   provider: NotificationProviderWithParsedConfig,
   notifications: Notification[],
   dispatchNotifications: DispatchNotification[],
-  colors: Partial<NotificationColors>
+  colors: Partial<NotificationColors>,
+  inspectionName: string
 ): Promise<DispatchResult> {
   if (notifications.length === 0) {
     return {
@@ -174,10 +177,10 @@ async function sendNotificationsToProvider(
   }
 
   if (provider.type === 'email') {
-    const groups = groupNotifications(notifications);
+    const groups = groupNotifications(notifications, inspectionName);
     const result = await sendEmail({
       providerId: provider.id,
-      subject: `Tracktor: ${notifications.length} pending notification${notifications.length === 1 ? '' : 's'}`,
+      subject: `Glovebox: ${notifications.length} pending notification${notifications.length === 1 ? '' : 's'}`,
       text: generatePlainTextDigest(groups, notifications.length),
       html: generateHtmlDigest(groups, notifications.length)
     });
@@ -197,7 +200,7 @@ async function sendNotificationsToProvider(
   }
 
   if (provider.type === 'gotify') {
-    return sendGotifyNotification(provider, notifications);
+    return sendGotifyNotification(provider, notifications, inspectionName);
   }
 
   if (provider.type === 'discord') {
@@ -205,6 +208,7 @@ async function sendNotificationsToProvider(
       provider,
       dispatchNotifications,
       serverEnv.DISCORD_WEBHOOK_URL,
+      inspectionName,
       colors
     );
   }
@@ -246,9 +250,10 @@ async function dispatchNotifications(useAllNotifications: boolean): Promise<{
     : await getPendingNotificationsForChannels(channels);
   const allNotifications = (notificationResult.data ?? []) as Notification[];
 
-  const [allDispatchNotifications, colors] = await Promise.all([
+  const [allDispatchNotifications, colors, inspectionName] = await Promise.all([
     toDispatchNotifications(allNotifications),
-    loadNotificationColors()
+    loadNotificationColors(),
+    getInspectionName()
   ]);
 
   const providerNotificationMap = new Map<string, Notification[]>();
@@ -266,7 +271,8 @@ async function dispatchNotifications(useAllNotifications: boolean): Promise<{
         provider,
         providerNotifications,
         providerDispatchNotifications,
-        colors
+        colors,
+        inspectionName
       );
     })
   );

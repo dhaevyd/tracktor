@@ -9,11 +9,17 @@ export const BOOLEAN_CONFIG_KEYS = new Set([
   'featureFuelLog',
   'featureMaintenance',
   'featurePucc',
+  'featureRoadTax',
+  'featureNct',
+  'featureTyreHealth',
   'featureReminders',
   'featureInsurance',
   'featureOverview',
   'notificationProcessingEnabled'
 ]);
+
+/** The Irish test this was built for; anyone else can use their own name for it. */
+export const DEFAULT_INSPECTION_NAME = 'NCT';
 
 export interface Configs {
   dateFormat: string;
@@ -29,17 +35,16 @@ export interface Configs {
   featureFuelLog?: boolean;
   featureMaintenance?: boolean;
   featurePucc?: boolean;
+  featureRoadTax?: boolean;
+  featureNct?: boolean;
+  featureTyreHealth?: boolean;
   featureReminders?: boolean;
   featureInsurance?: boolean;
   featureOverview?: boolean;
   notificationProcessingEnabled?: boolean;
   notificationProcessingSchedule?: string;
-  labelFuelTab?: string;
-  labelMaintenanceTab?: string;
-  labelInsuranceTab?: string;
-  labelPollutionTab?: string;
-  labelReminderTab?: string;
-  labelOverviewTab?: string;
+  /** What the periodic vehicle inspection is called here: NCT, MOT, TÜV… */
+  inspectionName: string;
   colorReminder?: string;
   colorAlert?: string;
   colorInformation?: string;

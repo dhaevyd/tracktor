@@ -9,6 +9,8 @@
   import { cn } from '$lib/utils';
   import { scale } from 'svelte/transition';
   import * as m from '$lib/paraglide/messages';
+  import { toast } from 'svelte-sonner';
+  import { native } from '$lib/mobile/native';
 
   let {
     open = $bindable(false),
@@ -25,7 +27,14 @@
   let isImage = $derived(
     ['.jpg', '.jpeg', '.png', '.gif', '.webp'].some((ext) => fileName.toLowerCase().endsWith(ext))
   );
-  let isViewable = $derived(isPdf || isImage);
+  // Android's WebView cannot draw a PDF: the phone's own viewer is offered instead.
+  let openElsewhere = $derived(__GLOVEBOX_MOBILE__ && isPdf);
+  let isViewable = $derived((isPdf && !openElsewhere) || isImage);
+
+  async function openOnPhone() {
+    const { opened } = await native.openFile({ name: fileName }).catch(() => ({ opened: false }));
+    if (!opened) toast.error(m.phone_no_viewer());
+  }
 
   let loadedFile = $state('');
   let isLoading = $derived(open && isViewable && loadedFile !== fileName);
@@ -74,9 +83,9 @@
           id="file-preview-filename"
           class="mr-4 flex flex-1 items-center gap-2 overflow-hidden px-2"
         >
-          <span class={cn('truncate text-sm font-medium', isViewable ? 'drop-shadow-md' : '')}
-            >{fileName}</span
-          >
+          <span class={cn('truncate text-sm font-medium', isViewable ? 'drop-shadow-md' : '')}>
+            {fileName}
+          </span>
         </div>
         <div id="file-preview-actions" class="flex shrink-0 items-center gap-2">
           <Button
@@ -124,7 +133,7 @@
             class={cn('block max-h-[85vh] max-w-full object-contain', isLoading && 'invisible')}
             onload={() => (loadedFile = fileName)}
           />
-        {:else if isPdf}
+        {:else if isPdf && !openElsewhere}
           <iframe
             src={previewUrl}
             title={fileName}
@@ -143,6 +152,12 @@
                 {m.file_preview_download_hint()}
               </p>
             </div>
+            {#if openElsewhere}
+              <Button onclick={openOnPhone} class="mt-2">
+                <ExternalLink class="mr-2 h-4 w-4" />
+                {m.phone_open_file()}
+              </Button>
+            {/if}
             <Button href={fileUrl} download={fileName} class="mt-2">
               <Download class="mr-2 h-4 w-4" />
               {m.file_preview_download_button()}

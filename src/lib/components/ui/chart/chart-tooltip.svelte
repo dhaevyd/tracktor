@@ -2,7 +2,7 @@
   import { cn, type WithElementRef, type WithoutChildren } from '$lib/utils.js';
   import type { HTMLAttributes } from 'svelte/elements';
   import { getPayloadConfigFromPayload, useChart, type TooltipPayload } from './chart-utils.js';
-  import { getTooltipContext, Tooltip as TooltipPrimitive } from 'layerchart';
+  import { getChartContext, Tooltip as TooltipPrimitive } from 'layerchart';
   import type { Snippet } from 'svelte';
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -32,7 +32,8 @@
     labelKey?: string;
     hideIndicator?: boolean;
     labelClassName?: string;
-    labelFormatter?: // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    labelFormatter?:
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ((value: any, payload: TooltipPayload[]) => string | number | Snippet) | null;
     formatter?: Snippet<
       [
@@ -48,13 +49,33 @@
   } = $props();
 
   const chart = useChart();
-  const tooltipCtx = getTooltipContext();
+  const chartCtx = getChartContext<Record<string, unknown>>();
+
+  const tooltipPayload = $derived.by<TooltipPayload[]>(() => {
+    const tooltip = chartCtx.tooltip;
+    if (!tooltip?.data) return [];
+    const xLabel = typeof chartCtx.x === 'function' ? chartCtx.x(tooltip.data) : undefined;
+    return (tooltip.series ?? [])
+      .filter((s) => s.visible !== false)
+      .map((s) => ({
+        key: s.key,
+        name: s.label || s.key,
+        label: xLabel ?? s.label ?? s.key,
+        value: s.value,
+        color: s.color,
+        payload: tooltip.data ?? undefined
+      }));
+  });
 
   const formattedLabel = $derived.by(() => {
-    if (hideLabel || !tooltipCtx.payload?.length) return null;
+    if (hideLabel || !tooltipPayload.length) return null;
 
-    const [item] = tooltipCtx.payload;
-    const key = labelKey ?? item?.label ?? item?.name ?? 'value';
+    const [item] = tooltipPayload;
+    const key =
+      labelKey ??
+      (typeof item?.label === 'string' ? item.label : undefined) ??
+      item?.name ??
+      'value';
 
     const itemConfig = getPayloadConfigFromPayload(chart.config, item, key);
 
@@ -65,10 +86,10 @@
 
     if (value === undefined) return null;
     if (!labelFormatter) return value;
-    return labelFormatter(value, tooltipCtx.payload);
+    return labelFormatter(value, tooltipPayload);
   });
 
-  const nestLabel = $derived(tooltipCtx.payload.length === 1 && indicator !== 'dot');
+  const nestLabel = $derived(tooltipPayload.length === 1 && indicator !== 'dot');
 </script>
 
 {#snippet TooltipLabel()}
@@ -95,7 +116,7 @@
       {@render TooltipLabel()}
     {/if}
     <div class="grid gap-1.5">
-      {#each tooltipCtx.payload as item, i (item.key + i)}
+      {#each tooltipPayload as item, i (item.key + i)}
         {@const key = `${nameKey || item.key || item.name || 'value'}`}
         {@const itemConfig = getPayloadConfigFromPayload(chart.config, item, key)}
         {@const indicatorColor = color || item.payload?.color || item.color}
@@ -111,7 +132,7 @@
               name: item.name,
               item,
               index: i,
-              payload: tooltipCtx.payload
+              payload: tooltipPayload
             })}
           {:else}
             {#if itemConfig?.icon}
@@ -141,7 +162,7 @@
                   {itemConfig?.label || item.name}
                 </span>
               </div>
-              {#if item.value !== undefined}
+              {#if item.value !== undefined && item.value !== null}
                 <span class="text-foreground font-mono font-medium tabular-nums">
                   {item.value.toLocaleString()}
                 </span>

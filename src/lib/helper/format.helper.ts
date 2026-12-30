@@ -21,6 +21,10 @@ const getDateFnsLocale = () => {
   }
 };
 
+/** Formats a calendar day as it stands, with no further time zone conversion. */
+export const formatCalendarDay = (day: Date, pattern?: string): string =>
+  format(day, pattern ?? configs.dateFormat, { locale: getDateFnsLocale() });
+
 const formatDate = (date: Date | string): string => {
   const dateObj = typeof date === 'string' ? new Date(date) : date;
   try {

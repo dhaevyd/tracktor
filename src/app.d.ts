@@ -11,6 +11,9 @@ declare global {
       user?: {
         id: string;
         username: string;
+        role: import('$lib/domain/roles').Role;
+        mustChangePassword: boolean;
+        onboarded: boolean;
       };
     }
     // interface PageData {}
@@ -41,3 +44,8 @@ declare namespace NodeJS {
 }
 
 export {};
+
+declare global {
+  /** True only in the Android build (see `mobile/vite.config.js`). */
+  const __GLOVEBOX_MOBILE__: boolean;
+}

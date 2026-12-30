@@ -15,13 +15,9 @@ import {
 import { createSuccessResponse, requireRecord } from './service-response.helper';
 
 export const createUser = async (username: string, password: string): Promise<ApiResponse> => {
-  // Check if user already exists
-  const existingUser = await db.query.usersTable.findFirst({
-    where: (users, { eq }) => eq(users.username, username)
-  });
-
-  if (existingUser) {
-    throw new AppError('Username already exists', Status.BAD_REQUEST);
+  // Sign-up only sets up the first account. Anyone who registers can see all data.
+  if (await db.query.usersTable.findFirst()) {
+    throw new AppError('Registration is closed', Status.FORBIDDEN);
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
@@ -30,7 +26,8 @@ export const createUser = async (username: string, password: string): Promise<Ap
   await db.insert(schema.usersTable).values({
     id: userId,
     username,
-    passwordHash
+    passwordHash,
+    role: 'admin'
   });
 
   return createSuccessResponse({ userId, username }, 'User created successfully');
@@ -48,7 +45,9 @@ export const createOrUpdateUser = async (username: string, password: string): Pr
     await db.insert(schema.usersTable).values({
       id: userId,
       username: username,
-      passwordHash
+      passwordHash,
+      role: 'admin',
+      onboarded: true
     });
   } else {
     const passwordHash = await bcrypt.hash(password, 10);
@@ -81,7 +80,10 @@ export const loginUser = async (username: string, password: string): Promise<Api
       sessionToken,
       user: {
         id: user.id,
-        username: user.username
+        username: user.username,
+        role: user.role,
+        mustChangePassword: user.mustChangePassword,
+        onboarded: user.onboarded
       }
     },
     'Login successful'
@@ -108,7 +110,7 @@ export const getUsersCount = async (): Promise<ApiResponse> => {
 
 export const updateUserProfile = async (
   userId: string,
-  data: { username?: string; currentPassword?: string; newPassword?: string }
+  data: { username?: string; currentPassword?: string; newPassword?: string; onboarded?: boolean }
 ): Promise<ApiResponse> => {
   const user = requireRecord(
     await db.query.usersTable.findFirst({
@@ -117,7 +119,12 @@ export const updateUserProfile = async (
     'User not found'
   );
 
-  const updates: { username?: string; passwordHash?: string } = {};
+  const updates: {
+    username?: string;
+    passwordHash?: string;
+    mustChangePassword?: boolean;
+    onboarded?: boolean;
+  } = {};
 
   // Handle username update
   if (data.username && data.username !== user.username) {
@@ -134,16 +141,31 @@ export const updateUserProfile = async (
 
   // Handle password update
   if (data.newPassword) {
-    if (!data.currentPassword) {
-      throw new AppError('Current password is required to change password', Status.BAD_REQUEST);
-    }
+    if (user.mustChangePassword) {
+      // They just signed in with the password they were given; it only must not stay in use.
+      if (await bcrypt.compare(data.newPassword, user.passwordHash)) {
+        throw new AppError('Choose a different password', Status.BAD_REQUEST);
+      }
+    } else {
+      if (!data.currentPassword) {
+        throw new AppError('Current password is required to change password', Status.BAD_REQUEST);
+      }
 
-    const match = await bcrypt.compare(data.currentPassword, user.passwordHash);
-    if (!match) {
-      throw new AppError('Current password is incorrect', Status.UNAUTHORIZED);
+      const match = await bcrypt.compare(data.currentPassword, user.passwordHash);
+      if (!match) {
+        throw new AppError('Current password is incorrect', Status.UNAUTHORIZED);
+      }
     }
 
     updates.passwordHash = await bcrypt.hash(data.newPassword, 10);
+    updates.mustChangePassword = false;
+  }
+
+  if (data.onboarded) {
+    if (user.mustChangePassword && !data.newPassword) {
+      throw new AppError('Choose your own password first', Status.BAD_REQUEST);
+    }
+    updates.onboarded = true;
   }
 
   if (Object.keys(updates).length === 0) {

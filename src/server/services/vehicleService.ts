@@ -2,15 +2,26 @@ import * as schema from '../db/schema/index';
 import { db } from '../db/index';
 import { eq } from 'drizzle-orm';
 import type { ApiResponse } from '$lib/response';
+import { OPTIONAL_FEATURES, type OptionalFeature } from '$lib/domain/features';
 import type { Vehicle } from '$lib/domain/vehicle';
 import { performDelete } from '../utils/serviceUtils';
 import { createSuccessResponse, requireRecord } from './service-response.helper';
 
-type VehiclePayload = Omit<Vehicle, 'insuranceStatus' | 'puccStatus'>;
+type VehiclePayload = Omit<Vehicle, 'insuranceStatus' | 'puccStatus' | 'hiddenFeatures'>;
 type VehicleMutationPayload = Omit<VehiclePayload, 'id'>;
 
 function serializeVehiclePayload(vehicleData: VehicleMutationPayload) {
-  const { id: _, ...data } = vehicleData as VehicleMutationPayload & { id?: unknown };
+  // Which tabs a vehicle has is a setting, changed through `setHiddenFeatures`; who added it is fixed.
+  const {
+    id: _,
+    hiddenFeatures: _hidden,
+    createdBy: _author,
+    ...data
+  } = vehicleData as VehicleMutationPayload & {
+    id?: unknown;
+    hiddenFeatures?: unknown;
+    createdBy?: unknown;
+  };
   return {
     ...data,
     customFields: vehicleData.customFields ? JSON.stringify(vehicleData.customFields) : null
@@ -72,29 +83,23 @@ const calculateOverallMileage = async (vehicleId: string) => {
   const validMileages: number[] = [];
 
   fuelLogs.forEach((log, index, arr) => {
-    if (index === 0 || !log.filled || log.missedLast) return;
+    if (index === 0 || !log.filled || log.missedLast || log.odometer === null) return;
 
-    // Find the last filled log before current
-    const startIndex = arr
-      .slice(0, index)
-      .reverse()
-      .findIndex((prevLog) => {
-        if (prevLog?.filled) return true;
-        if (prevLog?.missedLast) return false;
-        return false;
-      });
+    // Start from the previous full tank that has a reading; a missed log is a barrier
+    let startIndex = index - 1;
+    while (startIndex >= 0) {
+      const candidate = arr[startIndex]!;
+      if (candidate.filled && candidate.odometer !== null) break;
+      if (candidate.missedLast) return;
+      startIndex -= 1;
+    }
+    if (startIndex < 0) return;
 
-    if (startIndex === -1) return;
-
-    const actualStartIndex = index - 1 - startIndex;
-    const startLog = arr[actualStartIndex];
-    if (!startLog) return;
-
-    const distance = (log.odometer || 0) - (startLog.odometer || 0);
+    const distance = log.odometer - arr[startIndex]!.odometer!;
 
     // Sum fuel from start to current log
     const totalFuel = arr
-      .slice(actualStartIndex + 1, index + 1)
+      .slice(startIndex + 1, index + 1)
       .reduce((sum, fuelLog) => sum + (fuelLog.fuelAmount || 0), 0);
     if (totalFuel > 0 && distance > 0) {
       validMileages.push(distance / totalFuel);
@@ -108,9 +113,15 @@ const calculateOverallMileage = async (vehicleId: string) => {
   return parseFloat(avgMileage.toFixed(2));
 };
 
-export const addVehicle = async (vehicleData: VehicleMutationPayload): Promise<ApiResponse> => {
+export const addVehicle = async (
+  vehicleData: VehicleMutationPayload,
+  createdBy: string | null = null
+): Promise<ApiResponse> => {
   const processedData = serializeVehiclePayload(vehicleData);
-  const [vehicle] = await db.insert(schema.vehicleTable).values(processedData).returning();
+  const [vehicle] = await db
+    .insert(schema.vehicleTable)
+    .values({ ...processedData, createdBy })
+    .returning();
 
   return createSuccessResponse(parseVehicleRecord(vehicle), 'Vehicle added successfully.');
 };
@@ -124,12 +135,17 @@ export const getAllVehicles = async (): Promise<ApiResponse> => {
         model: true,
         year: true,
         licensePlate: true,
+        licensePlateCountry: true,
         color: true,
         odometer: true,
         vin: true,
         image: true,
+        tyreHealthImage: true,
         fuelType: true,
-        customFields: true
+        wheelLayout: true,
+        customFields: true,
+        hiddenFeatures: true,
+        createdBy: true
       }
     }),
     db.query.insuranceTable.findMany({
@@ -208,6 +224,21 @@ export const updateVehicle = async (
     .returning();
 
   return createSuccessResponse(parseVehicleRecord(updatedVehicle), 'Vehicle updated successfully.');
+};
+
+export const setHiddenFeatures = async (
+  id: string,
+  hidden: OptionalFeature[]
+): Promise<ApiResponse> => {
+  const [vehicle] = await db
+    .update(schema.vehicleTable)
+    .set({ hiddenFeatures: OPTIONAL_FEATURES.filter((feature) => hidden.includes(feature)) })
+    .where(eq(schema.vehicleTable.id, id))
+    .returning();
+  return createSuccessResponse(
+    parseVehicleRecord(requireRecord(vehicle, `No vehicle found for id : ${id}`)),
+    'Vehicle updated successfully.'
+  );
 };
 
 export const deleteVehicle = async (id: string): Promise<ApiResponse> => {

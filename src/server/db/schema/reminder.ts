@@ -1,7 +1,7 @@
 import { sqliteTable as table } from 'drizzle-orm/sqlite-core';
 import * as t from 'drizzle-orm/sqlite-core';
 import { vehicleTable } from './vehicle';
-import { timestamps } from './audit';
+import { author, timestamps } from './audit';
 
 export const reminderTable = table('reminders', {
   id: t
@@ -22,5 +22,6 @@ export const reminderTable = table('reminders', {
   note: t.text(),
   customReason: t.text(),
   isCompleted: t.integer({ mode: 'boolean' }).notNull().default(false),
+  ...author,
   ...timestamps
 });

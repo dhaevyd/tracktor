@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Component } from 'svelte';
   import TabContainer from '$appui/TabContainer.svelte';
+  import { authStore } from '$stores/auth.svelte';
   import { sheetStore } from '$lib/stores/sheet.svelte';
   import { vehicleStore } from '$lib/stores/vehicle.svelte';
 
@@ -40,10 +41,10 @@
 
 <TabContainer
   {title}
-  addAction={addSheetComponent && addSheetTitle
+  addAction={authStore.canWrite && addSheetComponent && addSheetTitle
     ? () => sheetStore.openSheet(addSheetComponent, addSheetTitle, '', resolveData(addSheetData))
     : null}
-  importAction={importSheetComponent && importSheetTitle
+  importAction={authStore.canWrite && importSheetComponent && importSheetTitle
     ? () =>
         sheetStore.openSheet(
           importSheetComponent,

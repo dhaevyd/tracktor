@@ -64,8 +64,6 @@ export const importFuelLogsFromCsv = async (
   vehicleId: string,
   dateFormat: string
 ): Promise<{ imported: number; failed: number; errors: string[] }> => {
-  // Simulate delay for demo purposes
-  await new Promise((resolve) => setTimeout(resolve, 200000));
   const { parseWithFormat } = await import('$lib/helper/format.helper');
   const { saveFuelLog } = await import('$lib/services/fuel.service');
   const { parseDate } = await import('$lib/helper/format.helper');
@@ -107,12 +105,8 @@ export const importFuelLogsFromCsv = async (
 
       // Parse optional boolean fields
       const filledStr = row.filled?.toLowerCase().trim();
-      const filled =
-        filledStr === 'true' ||
-        filledStr === '1' ||
-        filledStr === 'yes' ||
-        filledStr === 'y' ||
-        false;
+      // Blank means full, as on the add form; only a given "no" marks a partial fill.
+      const filled = !filledStr || ['true', '1', 'yes', 'y'].includes(filledStr);
 
       const missedLastStr = row.missedLast?.toLowerCase().trim();
       const missedLast =

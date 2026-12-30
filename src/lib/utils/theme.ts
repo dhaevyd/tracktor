@@ -33,12 +33,14 @@ export function isDarkMode(): boolean {
  */
 export function applyThemeColors(
   lightColors?: ThemeConfig['colors'],
-  darkColors?: ThemeConfig['darkColors']
+  darkColors?: ThemeConfig['darkColors'],
+  resolvedMode?: 'light' | 'dark'
 ): void {
   if (typeof document === 'undefined') return;
 
   const root = document.documentElement;
-  const colors = isDarkMode() ? darkColors || lightColors : lightColors;
+  const useDarkPalette = resolvedMode ? resolvedMode === 'dark' : isDarkMode();
+  const colors = useDarkPalette ? darkColors || lightColors : lightColors;
 
   if (!colors) return;
 

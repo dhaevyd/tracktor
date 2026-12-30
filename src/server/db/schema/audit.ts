@@ -11,3 +11,6 @@ export const timestamps = {
     .$onUpdateFn(() => sql`CURRENT_TIMESTAMP`)
     .notNull()
 };
+
+/** Who added the record. Empty for records older than this column, which only admins may change. */
+export const author = { createdBy: t.text() };

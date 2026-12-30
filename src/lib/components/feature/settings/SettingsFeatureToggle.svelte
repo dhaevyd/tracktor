@@ -17,8 +17,8 @@
 <Form.Field {form} {name} class="w-full">
   <Form.Control>
     {#snippet children({ props })}
-      <div class="border-border flex items-center justify-between gap-4 rounded-lg border p-4">
-        <div class="flex flex-col gap-1">
+      <div class="flex items-center justify-between gap-4 py-3">
+        <div class="flex min-w-0 flex-col gap-1">
           <Form.Label for={name} class="font-medium">{label}</Form.Label>
           <Form.Description class="text-xs">
             {description}

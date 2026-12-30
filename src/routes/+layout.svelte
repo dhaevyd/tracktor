@@ -1,6 +1,6 @@
 <script lang="ts">
   import { locales, localizeHref } from '$lib/paraglide/runtime';
-  import { ModeWatcher } from 'mode-watcher';
+  import { ModeWatcher, mode } from 'mode-watcher';
   import '../styles/app.css';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import Skeleton from '$lib/components/ui/skeleton/skeleton.svelte';
@@ -18,14 +18,24 @@
 
   let { children } = $props();
   let demoMode = env.DEMO_MODE;
+  // The Android build wraps the app in its own first-run, lock and phone screens.
+  let PhoneShell = $state<typeof import('$lib/mobile/ui/MobileShell.svelte').default>();
+  if (__GLOVEBOX_MOBILE__) {
+    import('$lib/mobile/ui/MobileShell.svelte').then((module) => (PhoneShell = module.default));
+  }
   let customCss = $state('');
   let isDashboardTransition = $derived(
     navigating.to &&
       navigating.to.url.pathname.startsWith('/dashboard') &&
       navigating.from?.url.pathname.startsWith('/dashboard')
   );
+  // The loader replaces the page, so moving within one page must not lose what was typed there.
+  let isSamePage = $derived(navigating.to && navigating.to.route.id === navigating.from?.route.id);
   let showGlobalLoader = $derived(
-    navigating.to && !navigating.to.route.id?.includes('(auth)') && !isDashboardTransition
+    navigating.to &&
+      !navigating.to.route.id?.includes('(auth)') &&
+      !isDashboardTransition &&
+      !isSamePage
   );
 
   async function detectSWUpdate() {
@@ -47,6 +57,11 @@
     });
   }
 
+  $effect(() => {
+    const resolvedMode = mode.current;
+    if (resolvedMode) themeStore.syncMode(resolvedMode);
+  });
+
   onMount(() => {
     // Initialize theme
     themeStore.initializeTheme();
@@ -66,8 +81,13 @@
   });
 </script>
 
+<svelte:head>
+  <title>Glovebox</title>
+</svelte:head>
+
 <ModeWatcher />
-<Toaster position="bottom-right" richColors expand />
+<!-- On phones, toasts sit above the floating Log button -->
+<Toaster position="bottom-right" richColors expand mobileOffset={{ bottom: '5rem' }} />
 
 {#if demoMode}
   <div
@@ -88,7 +108,7 @@
   </div>
 {/if}
 
-{#if showGlobalLoader}
+{#snippet globalLoader()}
   <div id="global-loading-layout" class="flex min-h-svh w-full flex-col">
     <header
       id="global-loading-header"
@@ -120,10 +140,25 @@
       </div>
     </main>
   </div>
-{:else}
+{/snippet}
+
+{#snippet app()}
   <div id="app-container" class="flex min-h-svh w-full flex-col">
     <Header />{@render children()}
   </div>
+{/snippet}
+
+<!-- The phone shell stays mounted across navigations: it holds the lock and the open database. -->
+{#if PhoneShell}
+  <PhoneShell>
+    {#if showGlobalLoader}{@render globalLoader()}{:else}{@render app()}{/if}
+  </PhoneShell>
+{:else if __GLOVEBOX_MOBILE__}
+  <!-- The shell is still loading. -->
+{:else if showGlobalLoader}
+  {@render globalLoader()}
+{:else}
+  {@render app()}
 {/if}
 <div style="display:none">
   {#each locales as locale}

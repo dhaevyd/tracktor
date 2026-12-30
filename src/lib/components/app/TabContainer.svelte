@@ -17,23 +17,30 @@
 
 <div
   id="tab-container"
-  class="tab-container lg:bg-secondary rounded-md p-2 lg:p-4"
+  class="tab-container rounded-xl sm:p-1 lg:p-2"
   role="tabpanel"
   aria-labelledby="dashboard-tab"
 >
-  <div id="tab-container-header" class="flex flex-row justify-between">
-    <h2 id="tab-container-title" class="mb-6 font-bold underline underline-offset-8 lg:text-2xl">
+  <div
+    id="tab-container-header"
+    class="border-border/50 mb-5 flex flex-row items-center justify-between gap-3 border-b pb-3.5"
+  >
+    <h2
+      id="tab-container-title"
+      class="text-foreground min-w-0 text-lg leading-tight font-semibold tracking-[-0.02em] max-sm:text-base lg:text-xl"
+    >
       {title}
     </h2>
-    <div class="flex flex-row items-center">
+    <div class="flex flex-row items-center gap-2">
       {#if importAction}
         <Button
           id="tab-container-import-btn"
           variant="outline"
           size="icon-sm"
-          class="mr-2 cursor-pointer"
+          class="cursor-pointer rounded-lg shadow-2xs"
           onclick={importAction}
           disabled={importActionDisabled}
+          aria-label={m.common_import()}
         >
           <Import class="h-4 w-4" />
         </Button>
@@ -41,10 +48,10 @@
       {#if addAction}
         <Button
           id="tab-container-add-btn"
-          variant="outline"
+          variant="default"
           size="sm"
           disabled={addActionDisabled}
-          class="cursor-pointer"
+          class="cursor-pointer rounded-lg px-3 shadow-xs transition-all hover:shadow-sm"
           onclick={addAction}
         >
           <LabelWithIcon icon={CirclePlus} label={m.common_add_new()} />

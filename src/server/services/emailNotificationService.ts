@@ -99,9 +99,9 @@ export const testEmailProvider = async (
     await transporter.sendMail({
       from: config.fromName ? `"${config.fromName}" <${config.from}>` : config.from,
       to: recipient,
-      subject: 'Tracktor - Email Provider Test',
-      text: 'This is a test notification from Tracktor. Your email provider is configured correctly!',
-      html: '<p>This is a test notification from <strong>Tracktor</strong>.</p><p>Your email provider is configured correctly!</p>'
+      subject: 'Glovebox - Email Provider Test',
+      text: 'This is a test notification from Glovebox. Your email provider is configured correctly!',
+      html: '<p>This is a test notification from <strong>Glovebox</strong>.</p><p>Your email provider is configured correctly!</p>'
     });
 
     logger.info('Test email sent successfully', { to: recipient });

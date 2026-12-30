@@ -14,16 +14,19 @@
   } = $props();
 </script>
 
-<Accordion.Item value={title} class="m-0 p-0">
+<Accordion.Item
+  value={title}
+  class="border-border/60 bg-background/60 mb-3 rounded-xl border px-4 py-1 shadow-2xs last:mb-0"
+>
   <Accordion.Trigger
-    class="hover:text-primary mb-2 items-center rounded-sm py-2 hover:cursor-pointer hover:no-underline"
+    class="hover:text-primary items-center rounded-lg py-3 hover:cursor-pointer hover:no-underline"
   >
-    <div>
-      {#if title}<h3 class="mb-1">{title}</h3>{/if}
-      {#if subtitle}<p class="text-muted-foreground text-xs">{subtitle}</p>{/if}
+    <div class="text-left">
+      {#if title}<h3 class="text-foreground text-sm font-semibold">{title}</h3>{/if}
+      {#if subtitle}<p class="text-muted-foreground mt-0.5 text-xs">{subtitle}</p>{/if}
     </div>
   </Accordion.Trigger>
-  <Accordion.Content class="flex flex-col gap-4 p-2 text-balance">
+  <Accordion.Content class="flex flex-col gap-4 pt-1 pb-4 text-balance">
     {@render children()}
   </Accordion.Content>
 </Accordion.Item>

@@ -69,7 +69,9 @@ async function addInsuranceIsCompletedColumn(): Promise<void> {
 
   if (!existingColumns.includes('is_completed')) {
     logger.info("Adding 'is_completed' column to insurances table...");
-    await db.run(sql`ALTER TABLE insurances ADD COLUMN is_completed integer DEFAULT false NOT NULL`);
+    await db.run(
+      sql`ALTER TABLE insurances ADD COLUMN is_completed integer DEFAULT false NOT NULL`
+    );
     logger.info("Successfully added 'is_completed' column");
   }
 }

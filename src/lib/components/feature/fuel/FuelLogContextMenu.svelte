@@ -23,6 +23,7 @@
 </script>
 
 <CrudActionsMenu
+  record={fuelLog}
   menuId="fuel-log-context-menu"
   triggerId="fuel-log-menu-trigger"
   contentId="fuel-log-menu-content"

@@ -11,3 +11,8 @@ bun.lockb
 # Ignore specific files for linting
 project.inlang/.meta.json
 project.inlang/README.md
+# Android project and build output
+.svelte-kit-mobile/
+mobile/android/
+mobile/www/
+mobile/dist/

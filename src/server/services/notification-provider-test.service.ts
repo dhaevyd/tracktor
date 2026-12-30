@@ -21,7 +21,7 @@ type NotificationProviderTestOptions = {
   testMessage?: string;
 };
 
-const DEFAULT_TEST_MESSAGE = 'This is a test notification from Tracktor';
+const DEFAULT_TEST_MESSAGE = 'This is a test notification from Glovebox';
 
 async function testWebhookProvider(
   config: WebhookProviderConfig,
@@ -32,7 +32,7 @@ async function testWebhookProvider(
       method: config.method,
       headers: buildWebhookHeaders(config),
       body: JSON.stringify({
-        title: 'Tracktor test notification',
+        title: 'Glovebox test notification',
         message: testMessage,
         timestamp: new Date().toISOString(),
         test: true
@@ -68,7 +68,7 @@ async function testGotifyProvider(
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        title: 'Tracktor test notification',
+        title: 'Glovebox test notification',
         message: testMessage,
         priority: config.priority
       })

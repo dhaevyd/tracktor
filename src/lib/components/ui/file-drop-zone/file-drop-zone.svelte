@@ -159,7 +159,7 @@
         {#if maxFiles || maxFileSize}
           {@const currentMaxFiles = maxFiles}
           {@const currentMaxFileSize = maxFileSize}
-          <span class="text-muted-foreground/75 text-sm">
+          <span class="text-muted-foreground text-sm">
             {#if currentMaxFiles}
               <span>You can upload {currentMaxFiles} files</span>
             {/if}

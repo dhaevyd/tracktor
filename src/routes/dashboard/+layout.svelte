@@ -3,8 +3,10 @@
   import DashboardNav from '$layout/DashboardNav.svelte';
   import LabelWithIcon from '$appui/LabelWithIcon.svelte';
   import VehicleForm from '$feature/vehicle/VehicleForm.svelte';
-  import VehicleList from '$feature/vehicle/VehicleList.svelte';
+  import VehicleBar from '$feature/vehicle/VehicleBar.svelte';
   import Skeleton from '$lib/components/ui/skeleton/skeleton.svelte';
+  import type { OptionalFeature } from '$lib/domain/features';
+  import { isTabOn } from '$lib/helper/feature.helper';
   import { configStore } from '$lib/stores/config.svelte';
   import { sheetStore } from '$stores/sheet.svelte';
   import { vehicleStore } from '$stores/vehicle.svelte';
@@ -12,7 +14,7 @@
   import Button from '$ui/button/button.svelte';
   import CirclePlus from '@lucide/svelte/icons/circle-plus';
   import { goto } from '$app/navigation';
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
   import { onMount } from 'svelte';
   import {
     app_title,
@@ -26,50 +28,33 @@
   let isLoading = $state(true);
 
   onMount(async () => {
-    configStore.refreshConfigs();
-
     await authStore.checkAuthStatus();
     if (!authStore.isLoggedIn) {
       goto('/login', { replaceState: true });
       return;
     }
+    if (authStore.needsWelcome) {
+      goto('/welcome', { replaceState: true });
+      return;
+    }
+
+    configStore.refreshConfigs();
 
     vehicleStore.refreshVehicles();
     isLoading = false;
   });
 
-  // Watch for config changes and redirect to first enabled feature if current is disabled
+  const optionalPages: [OptionalFeature, string][] = [
+    ['featureInsurance', '/dashboard/insurance'],
+    ['featureRoadTax', '/dashboard/road-tax'],
+    ['featureNct', '/dashboard/nct'],
+    ['featurePucc', '/dashboard/pollution']
+  ];
+
+  // Leave a tab that is switched off, or that the vehicle just chosen does not have.
   $effect(() => {
-    const currentPath = $page.url.pathname;
-    const configs = configStore.configs;
-
-    // Feature to path mapping
-    const featureMap = [
-      { key: 'featureOverview', path: '/dashboard/overview' },
-      { key: 'featureFuelLog', path: '/dashboard/fuel' },
-      { key: 'featureMaintenance', path: '/dashboard/maintenance' },
-      { key: 'featureInsurance', path: '/dashboard/insurance' },
-      { key: 'featurePucc', path: '/dashboard/pollution' },
-      { key: 'featureReminders', path: '/dashboard/reminders' }
-    ];
-
-    // Check if current page's feature is disabled
-    const currentFeature = featureMap.find((f) => currentPath.includes(f.path));
-
-    if (currentFeature) {
-      const featureKey = currentFeature.key as keyof typeof configs;
-      if (configs[featureKey] === false) {
-        // Find first enabled feature and redirect
-        const firstEnabled = featureMap.find((f) => {
-          const fKey = f.key as keyof typeof configs;
-          return configs[fKey] !== false;
-        });
-
-        if (firstEnabled) {
-          goto(firstEnabled.path, { replaceState: true });
-        }
-      }
-    }
+    const open = optionalPages.find(([, path]) => page.url.pathname.includes(path));
+    if (open && !isTabOn(open[0])) goto('/dashboard/overview', { replaceState: true });
   });
 </script>
 
@@ -97,38 +82,47 @@
       </div>
     </div>
   {:else}
-    <div id="dashboard-content-container" class="mx-auto p-4 lg:container lg:p-6">
-      <div id="dashboard-header" class="mb-2 flex items-center justify-between">
-        <h1 id="dashboard-title" class="text-primary text-2xl font-semibold lg:text-3xl">
-          {app_title()}
-        </h1>
-        <Button
-          id="dashboard-add-vehicle-btn"
-          variant="default"
-          size="default"
-          class="border-primary text-primary hover:text-accent hover:bg-primary cursor-pointer border bg-transparent"
-          onclick={() => sheetStore.openSheet(VehicleForm, app_add_vehicle())}
-        >
-          <LabelWithIcon icon={CirclePlus} label={app_add_vehicle()} />
-        </Button>
-      </div>
+    <div
+      id="dashboard-content-container"
+      class={[
+        'mx-auto p-4 pb-8 lg:container lg:px-6 lg:py-7 lg:pb-10',
+        // Room to scroll clear of the floating Log button.
+        page.url.pathname.includes('/dashboard/overview') && 'max-sm:pb-24'
+      ]}
+    >
+      <h1 id="dashboard-title" class="sr-only">{app_title()}</h1>
+      <VehicleBar />
 
-      <VehicleList />
-
-      <div id="dashboard-details-section" class="mt-8">
+      <div id="dashboard-details-section" class="mt-4">
         {#if vehicleStore.selectedId}
-          <div id="dashboard-vehicle-content" class="space-y-6">
+          <div id="dashboard-vehicle-content" class="space-y-4">
             <DashboardNav />
-            <div id="dashboard-vehicle-details" class="lg:bg-secondary rounded-2xl p-0 lg:p-2">
+            <div
+              id="dashboard-vehicle-details"
+              class={page.url.pathname.includes('/dashboard/overview')
+                ? ''
+                : 'sm:cockpit-panel border-border/60 rounded-2xl sm:border sm:p-2.5 sm:shadow-sm lg:p-5'}
+            >
               {@render children()}
             </div>
           </div>
         {:else}
+          <div class="mb-3 flex justify-end">
+            {#if authStore.canWrite}
+              <Button
+                id="dashboard-add-vehicle-btn"
+                class="cursor-pointer rounded-xl"
+                onclick={() => sheetStore.openSheet(VehicleForm, app_add_vehicle())}
+              >
+                <LabelWithIcon icon={CirclePlus} label={app_add_vehicle()} />
+              </Button>
+            {/if}
+          </div>
           <div
             id="dashboard-empty-state"
-            class="bg-muted text-muted-foreground border-border flex h-40 flex-col items-center justify-center rounded-2xl border border-dashed text-center"
+            class="cockpit-panel text-muted-foreground border-border/70 flex h-44 flex-col items-center justify-center gap-1 rounded-2xl border border-dashed text-center shadow-xs"
           >
-            <p id="dashboard-empty-message" class="text-lg font-medium">
+            <p id="dashboard-empty-message" class="text-foreground text-lg font-semibold">
               {app_empty_select_message()}
             </p>
             <p id="dashboard-empty-hint" class="text-sm">

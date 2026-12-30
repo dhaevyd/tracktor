@@ -21,6 +21,8 @@
 <Popover.Root bind:open>
   <Popover.Trigger
     id="icon-popover-trigger"
+    aria-label={String(tooltip)}
+    class="focus-visible:ring-ring rounded-full focus-visible:ring-2 focus-visible:outline-none"
     onmouseenter={() => (open = true)}
     onmouseleave={() => (open = false)}
     onclick={() => {

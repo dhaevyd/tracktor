@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import type { ApiResponse } from '$lib/response';
 import type { Insurance } from '$lib/domain/insurance';
 import { validateVehicleExists, performDelete } from '../utils/serviceUtils';
-import { clearFixedEndDate } from './domain-payload.helper';
+import { clearFixedEndDate, editableFields } from './domain-payload.helper';
 import { createSuccessResponse, requireRecord } from './service-response.helper';
 
 type InsurancePayload = {
@@ -22,7 +22,8 @@ type InsurancePayload = {
 
 export const addInsurance = async (
   vehicleId: string,
-  insuranceData: InsurancePayload
+  insuranceData: InsurancePayload,
+  createdBy: string | null = null
 ): Promise<ApiResponse> => {
   await validateVehicleExists(vehicleId);
   const sanitizedInsuranceData = clearFixedEndDate(insuranceData);
@@ -31,6 +32,7 @@ export const addInsurance = async (
     .values({
       ...sanitizedInsuranceData,
       vehicleId: vehicleId,
+      createdBy,
       id: undefined
     })
     .returning();
@@ -73,7 +75,7 @@ export const updateInsurance = async (
   );
   const updatedInsurance = await db
     .update(schema.insuranceTable)
-    .set(clearFixedEndDate(insuranceData))
+    .set(editableFields(clearFixedEndDate(insuranceData)))
     .where(eq(schema.insuranceTable.id, id))
     .returning();
   return createSuccessResponse(updatedInsurance[0], 'Insurance details updated successfully.');
@@ -96,7 +98,10 @@ export const markInsuranceCompleted = async (
     .where(eq(schema.insuranceTable.id, id))
     .returning();
 
-  return createSuccessResponse(updated, `Insurance marked as ${isCompleted ? 'completed' : 'active'}.`);
+  return createSuccessResponse(
+    updated,
+    `Insurance marked as ${isCompleted ? 'completed' : 'active'}.`
+  );
 };
 
 export const deleteInsurance = async (id: string): Promise<ApiResponse> => {

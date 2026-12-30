@@ -1,0 +1,12 @@
+# Android build and emulator image for Glovebox
+FROM eclipse-temurin:21-jdk-noble
+ENV ANDROID_HOME=/opt/android-sdk ANDROID_SDK_ROOT=/opt/android-sdk
+RUN apt-get update && apt-get install -y --no-install-recommends curl unzip ca-certificates xz-utils \
+    libpulse0 libnss3 libxcursor1 libxi6 libxcomposite1 libxtst6 libasound2t64 libgl1 libxkbfile1 && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - && apt-get install -y nodejs
+ARG CMDLINE_TOOLS_URL
+RUN mkdir -p $ANDROID_HOME/cmdline-tools && curl -fsSL "$CMDLINE_TOOLS_URL" -o /tmp/t.zip \
+    && unzip -q /tmp/t.zip -d $ANDROID_HOME/cmdline-tools && mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest && rm /tmp/t.zip
+ENV PATH=$PATH:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/opt/android-sdk/emulator
+RUN yes | sdkmanager --licenses >/dev/null && sdkmanager "platform-tools" "platforms;android-37.0" "platforms;android-36" "build-tools;36.0.0" >/dev/null \
+    && chmod -R a+rwX $ANDROID_HOME

@@ -1,0 +1,10 @@
+# Galaxy M36 screen (1080x2340).
+# The build image plus an emulator, for end-to-end checks. Needs /dev/kvm.
+FROM glovebox-android:build
+ARG SYSTEM_IMAGE=system-images;android-36;google_apis;x86_64
+RUN sdkmanager "emulator" "$SYSTEM_IMAGE" >/dev/null && chmod -R a+rwX $ANDROID_HOME \
+    && mkdir -p /opt/avd && echo no | ANDROID_AVD_HOME=/opt/avd avdmanager create avd -n m36 -k "$SYSTEM_IMAGE" -d pixel_6 \
+    && ls /opt/avd /opt/avd/m36.avd \
+    && sed -i '/^hw.lcd/d;/^skin/d' /opt/avd/m36.avd/config.ini \
+    && printf 'hw.lcd.width=1080\nhw.lcd.height=2340\nhw.lcd.density=420\nhw.keyboard=yes\nhw.ramSize=4096\ndisk.dataPartition.size=4G\n' >> /opt/avd/m36.avd/config.ini \
+    && chmod -R a+rwX /opt/avd

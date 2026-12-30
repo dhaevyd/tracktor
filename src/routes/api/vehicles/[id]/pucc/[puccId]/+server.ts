@@ -56,6 +56,22 @@ export const PUT: RequestHandler = async (event) => {
   });
 };
 
+export const PATCH: RequestHandler = async (event) => {
+  return withRouteErrorHandling('PUCC PATCH error:', async () => {
+    const body = event.locals.requestBody || (await event.request.json());
+
+    if (typeof body.isCompleted !== 'boolean') {
+      throw error(400, 'isCompleted (boolean) is required');
+    }
+
+    const result = await pollutionCertificateService.markPollutionCertificateCompleted(
+      event.params.puccId,
+      body.isCompleted
+    );
+    return json(result);
+  });
+};
+
 export const DELETE: RequestHandler = async (event) => {
   return withRouteErrorHandling('PUCC DELETE error:', async () => {
     const { puccId } = event.params;

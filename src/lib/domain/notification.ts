@@ -13,6 +13,8 @@ export const NOTIFICATION_TYPES = {
   maintenance: 'maintenance',
   insurance: 'insurance',
   pollution: 'pollution',
+  roadTax: 'roadTax',
+  nct: 'nct',
   registration: 'registration'
 } as const;
 
@@ -29,6 +31,8 @@ export interface Notification {
   message: string;
   source: keyof typeof NOTIFICATION_SOURCES;
   dueDate: Date | string;
+  /** What it is about, such as "nct-test:…" for a booked test. */
+  notificationKey?: string | null;
   isRead: boolean;
   created_at: Date | string;
   updated_at: Date | string;

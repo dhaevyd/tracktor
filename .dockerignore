@@ -1,29 +1,77 @@
-# Dependencies
-**/node_modules
-
-# Build artifacts
-**/build
-
-# Development files
+# Version control and repository metadata
 .git
-.gitignore
-.env*
-.vscode
-.idea
-*.log
-
-# Documentation
-README.md
-docs/
-*.md
-
-# CI/CD
+.gitattributes
+**/.gitignore
 .github/
+.claude/
+.opencode/
 
-# OS generated files
+# Dependencies and generated build output
+**/node_modules/
+.svelte-kit/
+build/
+coverage/
+.nyc_output/
+project.inlang/cache/
+
+# Runtime data and local state
+.env
+.env.*
+logs/
+uploads/
+backups/
+**/*.log
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite-*
+*.pid
+*.pid.lock
+
+# Tests and development-only files
+src/__tests__/
+**/*.test.*
+**/*.spec.*
+docs/
+changelogs/
+**/*.md
+.vscode/
+.idea/
+.kiro/
+temp/
+tmp/
+
+# Editor, formatter, and linter metadata
+eslint.config.js
+.prettierignore
+.prettierrc
+components.json
+drizzle.config.js
+LICENSE
+pnpm
+
+# Docker/Compose metadata is not needed by COPY . .
+Dockerfile
+Dockerfile.*
+.dockerignore
+compose*.yaml
+compose*.yml
+
+# OS and patch artifacts
 .DS_Store
 .DS_Store?
-*.db
+._*
+Thumbs.db
+*.swp
+*.swo
+*~
+*.bak
+*.backup
+*.orig
+*.rej
+*.patch
+*.diff
 
-# Package lock file (commented out to allow proper dependency resolution)
-**/package-lock.json
+# The Android app is built separately (docs/android.md)
+mobile/
+.svelte-kit-mobile/

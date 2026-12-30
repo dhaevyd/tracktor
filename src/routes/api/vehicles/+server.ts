@@ -1,11 +1,17 @@
 import type { RequestHandler } from './$types';
 import { json, error } from '@sveltejs/kit';
+import { isManager } from '$lib/domain/roles';
 import * as vehicleService from '$server/services/vehicleService';
+import { grantVehicle, vehicleScope } from '$server/services/accessService';
 import { withRouteErrorHandling } from '$server/utils/route-handler';
 
 export const GET: RequestHandler = async (event) => {
   return withRouteErrorHandling('Vehicles GET error:', async () => {
     const result = await vehicleService.getAllVehicles();
+    const scope = await vehicleScope(event.locals.user);
+    if (scope) {
+      result.data = (result.data as { id: string }[]).filter((v) => scope.includes(v.id));
+    }
     return json(result);
   });
 };
@@ -28,7 +34,12 @@ export const POST: RequestHandler = async (event) => {
       throw error(400, 'Invalid year');
     }
 
-    const result = await vehicleService.addVehicle(body);
+    const result = await vehicleService.addVehicle(body, event.locals.user?.id);
+    // Otherwise a member could not see the vehicle they just added.
+    const user = event.locals.user;
+    if (user && !isManager(user.role)) {
+      await grantVehicle(user.id, (result.data as { id: string }).id);
+    }
     return json(result, { status: 201 });
   });
 };

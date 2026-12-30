@@ -1,0 +1,18 @@
+{
+  "appId": "app.glovebox.mobile",
+  "appName": "Glovebox",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#f8fafc",
+    "minWebViewVersion": 111
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_glovebox",
+      "iconColor": "#B23A2B"
+    }
+  },
+  "server": {
+    "errorPath": "unsupported.html"
+  }
+}

@@ -13,6 +13,8 @@ export interface FuelLog {
   notes: string | null;
   attachment: string | null;
   mileage?: number;
+  /** The fill was not to the top, so `mileage` is an average of the fills before it. */
+  mileageEstimated?: boolean;
 }
 
 export const fuelSchema = z.object({

@@ -1,4 +1,5 @@
 import type { DataPoint, Response, Vehicle } from '$lib/domain';
+import type { OptionalFeature } from '$lib/domain/features';
 import { apiClient } from '$lib/helper/api.helper';
 import { uploadFile } from './file.service';
 
@@ -89,6 +90,21 @@ const saveVehicle = async (
     res.error = e.response?.data?.message || 'Failed to save vehicle.';
   }
   return res;
+};
+
+export const saveHiddenFeatures = async (
+  vehicleId: string,
+  hiddenFeatures: OptionalFeature[]
+): Promise<Response<null>> => {
+  try {
+    await apiClient.patch(`/vehicles/${vehicleId}`, { hiddenFeatures });
+    return { status: 'OK' };
+  } catch (e: any) {
+    return {
+      status: 'ERROR',
+      error: e.response?.data?.message || 'Failed to save vehicle.'
+    };
+  }
 };
 
 export const deleteVehicle = async (vehicleId: string): Promise<Response<string>> => {

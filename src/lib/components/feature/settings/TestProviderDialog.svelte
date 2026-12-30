@@ -123,7 +123,7 @@
           <Label>Test Message</Label>
           <Textarea
             bind:value={testMessage}
-            placeholder="This is a test notification from Tracktor"
+            placeholder="This is a test notification from Glovebox"
             disabled={testing}
             rows={3}
           />

@@ -6,7 +6,9 @@ import { withBase } from '$lib/utils';
  */
 export const load: LayoutLoad = async ({ fetch }) => {
   try {
-    const response = await fetch(withBase('/api/config'));
+    // On the phone only the window's fetch is answered inside the app.
+    const request = __GLOVEBOX_MOBILE__ ? window.fetch : fetch;
+    const response = await request(withBase('/api/config'));
     const result = await response.json();
 
     if (result.data && Array.isArray(result.data)) {

@@ -11,6 +11,7 @@ interface ThemeStore {
   getThemes: () => ThemeConfig[];
   getActiveTheme: () => ThemeConfig | undefined;
   initializeTheme: () => void;
+  syncMode: (mode: 'light' | 'dark') => void;
 }
 
 function createThemeStore(): ThemeStore {
@@ -39,6 +40,13 @@ function createThemeStore(): ThemeStore {
     initialized = true;
   }
 
+  function syncMode(mode: 'light' | 'dark') {
+    const themeConfig = themes[theme];
+    if (themeConfig) {
+      applyThemeColors(themeConfig.colors, themeConfig.darkColors, mode);
+    }
+  }
+
   function setTheme(name: ThemeName) {
     if (name in themes) {
       theme = name;
@@ -65,7 +73,8 @@ function createThemeStore(): ThemeStore {
     setTheme,
     getThemes,
     getActiveTheme,
-    initializeTheme
+    initializeTheme,
+    syncMode
   };
 }
 

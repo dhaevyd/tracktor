@@ -1,6 +1,6 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { base } from '$app/paths';
+import { resolve } from '$app/paths';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -14,9 +14,9 @@ export function cn(...inputs: ClassValue[]) {
  * withBase('/dashboard') -> returns "/tracktor/dashboard"
  */
 export function withBase(path: string): string {
-  // Remove leading slash from path if base already has trailing slash
+  const basePath = resolve('/').replace(/\/$/, '');
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return `${base}${normalizedPath}`;
+  return `${basePath}${normalizedPath}`;
 }
 
 export type WithoutChild<T> = T extends { child?: any } ? Omit<T, 'child'> : T;

@@ -1,7 +1,7 @@
 import { sqliteTable as table } from 'drizzle-orm/sqlite-core';
 import * as t from 'drizzle-orm/sqlite-core';
 import { vehicleTable } from './vehicle';
-import { timestamps } from './audit';
+import { author, timestamps } from './audit';
 
 export const pollutionCertificateTable = table('pollution_certificates', {
   id: t
@@ -20,5 +20,7 @@ export const pollutionCertificateTable = table('pollution_certificates', {
   testingCenter: t.text().notNull(),
   notes: t.text(),
   attachment: t.text(),
+  isCompleted: t.integer({ mode: 'boolean' }).notNull().default(false),
+  ...author,
   ...timestamps
 });

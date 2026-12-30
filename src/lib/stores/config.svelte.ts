@@ -1,8 +1,11 @@
 import type { Config, Configs } from '$lib/domain/config';
-import { BOOLEAN_CONFIG_KEYS } from '$lib/domain/config';
+import { BOOLEAN_CONFIG_KEYS, DEFAULT_INSPECTION_NAME } from '$lib/domain/config';
+import { isOptionalFeature } from '$lib/domain/features';
 import { apiClient } from '$lib/helper/api.helper';
 import type { ApiResponse } from '$lib/response';
 import { setLocale } from '$lib/paraglide/runtime.js';
+import type { ThemeName } from '$lib/types/theme';
+import { themeStore } from './theme.svelte';
 
 /** Default config values used as initial state and fallbacks. */
 const DEFAULT_CONFIGS: Configs = {
@@ -18,17 +21,15 @@ const DEFAULT_CONFIGS: Configs = {
   featureFuelLog: true,
   featureMaintenance: true,
   featurePucc: true,
+  featureRoadTax: true,
+  featureNct: true,
+  featureTyreHealth: true,
   featureReminders: true,
   featureInsurance: true,
   featureOverview: true,
   notificationProcessingEnabled: true,
   notificationProcessingSchedule: '0 9 * * *',
-  labelFuelTab: '',
-  labelMaintenanceTab: '',
-  labelInsuranceTab: '',
-  labelPollutionTab: '',
-  labelReminderTab: '',
-  labelOverviewTab: '',
+  inspectionName: DEFAULT_INSPECTION_NAME,
   colorReminder: '#3498db',
   colorAlert: '#e74c3c',
   colorInformation: '#2ecc71'
@@ -44,6 +45,8 @@ function applyRawConfigs(target: Configs, items: Config[]): void {
   const defaults = DEFAULT_CONFIGS as unknown as Record<string, unknown>;
   for (const item of items) {
     if (!(item.key in defaults)) continue;
+    // An older install may have switched off a tab that is now always there.
+    if (item.key.startsWith('feature') && !isOptionalFeature(item.key)) continue;
     if (BOOLEAN_CONFIG_KEYS.has(item.key)) {
       t[item.key] = item.value === 'true';
     } else {
@@ -81,6 +84,10 @@ class ConfigStore {
         const configData = res.data as Config[];
         this.rawConfig = configData;
         applyRawConfigs(this.configs, configData);
+
+        // The colour theme is shared by every device; local storage is only its cache
+        const savedTheme = configData.find((item) => item.key === 'theme')?.value;
+        if (savedTheme) themeStore.setTheme(savedTheme as ThemeName);
 
         // Update paraglide locale without reloading during config refresh
         try {

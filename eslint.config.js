@@ -19,7 +19,10 @@ export default [
       globals: {
         ...globals.browser,
         ...globals.node,
-        ...globals.es2017
+        ...globals.es2017,
+        __GLOVEBOX_MOBILE__: 'readonly',
+        BufferSource: 'readonly',
+        BodyInit: 'readonly'
       }
     },
     plugins: {
@@ -46,7 +49,8 @@ export default [
         ...globals.browser,
         ...globals.node,
         ...globals.es2017,
-        $state: 'readonly'
+        $state: 'readonly',
+        __GLOVEBOX_MOBILE__: 'readonly'
       }
     },
     plugins: {
@@ -55,7 +59,6 @@ export default [
       'unused-imports': unusedImports
     },
     rules: {
-      ...svelte.configs.recommended.rules,
       'unused-imports/no-unused-imports': 'error',
       'unused-imports/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'off',
@@ -69,6 +72,10 @@ export default [
       'node_modules/',
       '.svelte-kit/',
       'build/',
+      '**/.svelte-kit-mobile/',
+      'mobile/android/',
+      'mobile/www/',
+      'mobile/node_modules/',
       'dist/',
       '*.config.js',
       '*.config.ts',

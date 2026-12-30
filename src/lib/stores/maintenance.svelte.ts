@@ -2,19 +2,31 @@ import type { FuelLog, MaintenanceLog } from '$lib/domain';
 import { apiClient } from '$lib/helper/api.helper';
 import type { ApiResponse } from '$lib/response';
 import { compareDesc } from 'date-fns';
+import { untrack } from 'svelte';
 import { vehicleStore } from './vehicle.svelte';
 
 class MaintenanceStore {
   maintenanceLogs = $state<MaintenanceLog[]>();
   processing = $state(false);
   error = $state<string>();
+  /** Vehicle the current data belongs to. */
+  loadedFor = $state<string>();
 
   refreshMaintenanceLogs = () => {
-    if (!vehicleStore.selectedId) return;
+    const vehicleId = vehicleStore.selectedId;
+    if (!vehicleId) return;
+    if (untrack(() => this.loadedFor) !== vehicleId) {
+      this.maintenanceLogs = undefined;
+      this.loadedFor = undefined;
+      this.error = undefined;
+    }
+    const isStale = () => vehicleStore.selectedId !== vehicleId;
     this.processing = true;
     apiClient
-      .get<ApiResponse>(`/vehicles/${vehicleStore.selectedId}/maintenance-logs`)
+      .get<ApiResponse>(`/vehicles/${vehicleId}/maintenance-logs`)
       .then(({ data: res }) => {
+        if (isStale()) return;
+        this.loadedFor = vehicleId;
         const logs: MaintenanceLog[] = res.data;
         this.maintenanceLogs = logs;
         logs.sort((a, b) => {
@@ -24,7 +36,9 @@ class MaintenanceStore {
         });
         this.error = undefined;
       })
-      .catch((err) => (this.error = 'Failed to fetch Maintenance Logs'))
+      .catch(() => {
+        if (!isStale()) this.error = 'Failed to fetch Maintenance Logs';
+      })
       .finally(() => (this.processing = false));
   };
 }

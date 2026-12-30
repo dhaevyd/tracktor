@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { OptionalFeature } from './features';
 
 export interface Vehicle {
   id: string | null;
@@ -6,14 +7,19 @@ export interface Vehicle {
   model: string;
   year: number;
   licensePlate: string | null;
+  licensePlateCountry?: string | null;
   vin: string | null;
   color: string | null;
   odometer: number | null;
   insuranceStatus?: string;
   puccStatus?: string;
   image: string | null;
+  tyreHealthImage?: string | null;
   fuelType: 'petrol' | 'diesel' | 'electric' | 'lpg' | 'cng';
+  wheelLayout: WheelLayout;
   customFields?: Record<string, string> | null;
+  /** Tabs switched off for this vehicle only; changed in Settings. */
+  hiddenFeatures?: OptionalFeature[];
 }
 
 export const FUEL_TYPES = {
@@ -23,6 +29,13 @@ export const FUEL_TYPES = {
   lpg: 'lpg',
   cng: 'cng'
 } as const;
+
+export const WHEEL_LAYOUTS = {
+  car: 'car',
+  motorcycle: 'motorcycle'
+} as const;
+
+export type WheelLayout = keyof typeof WHEEL_LAYOUTS;
 
 // Helper function to get localized fuel type label
 export function getFuelTypeLabel(fuelType: string, m: any): string {
@@ -64,6 +77,7 @@ export const vehicleSchema = z.object({
     .max(50, 'It must be less than 50 characters.')
     .transform((val) => val.toUpperCase())
     .nullable(),
+  licensePlateCountry: z.string().default('none'),
   vin: z
     .string()
     .min(2, 'It must be more than 1 character.')
@@ -76,7 +90,9 @@ export const vehicleSchema = z.object({
     .nullable(),
   odometer: z.number().nonnegative().nullable(),
   image: z.string().nullable(),
+  tyreHealthImage: z.string().nullable().default(null),
   fuelType: z.enum(['petrol', 'diesel', 'electric', 'lpg', 'cng']).default('petrol'),
+  wheelLayout: z.enum(['car', 'motorcycle']).default('car'),
   customFields: z.record(z.string(), z.string()).nullable().optional()
 });
 

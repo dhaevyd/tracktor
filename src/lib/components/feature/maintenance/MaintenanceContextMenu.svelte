@@ -24,6 +24,7 @@
 </script>
 
 <CrudActionsMenu
+  record={maintenanceLog}
   menuId="maintenance-context-menu"
   triggerId="maintenance-menu-trigger"
   contentId="maintenance-menu-content"

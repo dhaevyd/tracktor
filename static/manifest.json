@@ -1,10 +1,10 @@
 {
-  "name": "Tracktor",
-  "short_name": "Tracktor",
+  "name": "Glovebox",
+  "short_name": "Glovebox",
   "start_url": "/",
   "display":"standalone",
-  "theme_color": "#171717",
-  "description": "Tracktor is an open-source web application for comprehensive vehicle management.",
+  "theme_color": "#b23a2b",
+  "description": "Glovebox is an open-source web application for comprehensive vehicle management.",
   "icons": [
     {
       "src": "pwa-64x64.png",

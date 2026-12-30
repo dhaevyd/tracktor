@@ -1,5 +1,6 @@
-import { parseDate } from '$lib/helper/format.helper';
 import { z } from 'zod';
+
+import { endProblem, isWrittenDate } from './record-dates';
 
 export const INSURANCE_RECURRENCE_TYPES = {
   none: 'none',
@@ -43,39 +44,43 @@ const insuranceRecurrenceOptions = Object.keys(
   INSURANCE_RECURRENCE_TYPES
 ) as (keyof typeof INSURANCE_RECURRENCE_TYPES)[];
 
-export const insuranceSchema = z.object({
-  id: z.string().nullable(),
-  vehicleId: z.uuid(),
-  provider: z
-    .string()
-    .min(2, 'It must be more than 1 character.')
-    .max(100, 'It must be less than 100 characters.'),
-  policyNumber: z
-    .string()
-    .min(2, 'It must be more than 1 character.')
-    .max(50, 'It must be less than 50 characters.'),
-  startDate: z.string().refine((val) => {
-    try {
-      parseDate(val);
-      return true;
-    } catch {
-      return false;
-    }
-  }, 'Invalid date format'),
-  endDate: z.string().nullable().optional(),
-  recurrenceType: z
-    .enum(
-      insuranceRecurrenceOptions as [
-        keyof typeof INSURANCE_RECURRENCE_TYPES,
-        ...Array<keyof typeof INSURANCE_RECURRENCE_TYPES>
-      ]
-    )
-    .default('no_end'),
-  recurrenceInterval: z.number().int().positive().default(1),
-  cost: z.float32().positive(),
-  notes: z.string().nullable(),
-  attachment: z.string().nullable(),
-  isCompleted: z.boolean().default(false)
-});
+export const insuranceSchema = z
+  .object({
+    id: z.string().nullable(),
+    vehicleId: z.uuid(),
+    provider: z
+      .string()
+      .min(2, 'It must be more than 1 character.')
+      .max(100, 'It must be less than 100 characters.'),
+    policyNumber: z
+      .string()
+      .min(2, 'It must be more than 1 character.')
+      .max(50, 'It must be less than 50 characters.'),
+    startDate: z.string().refine(isWrittenDate, 'Enter the start date.'),
+    endDate: z.string().nullable().optional(),
+    recurrenceType: z
+      .enum(
+        insuranceRecurrenceOptions as [
+          keyof typeof INSURANCE_RECURRENCE_TYPES,
+          ...Array<keyof typeof INSURANCE_RECURRENCE_TYPES>
+        ]
+      )
+      .default('no_end'),
+    recurrenceInterval: z.number().int().positive().default(1),
+    cost: z.float32().positive(),
+    notes: z.string().nullable(),
+    attachment: z.string().nullable(),
+    isCompleted: z.boolean().default(false)
+  })
+  .superRefine((record, ctx) => {
+    const problem = endProblem(record.startDate, record.endDate, record.recurrenceType);
+    if (!problem) return;
+    ctx.addIssue({
+      code: 'custom',
+      path: ['endDate'],
+      message:
+        problem === 'missing' ? 'Enter the end date.' : 'The end date must be after the start date.'
+    });
+  });
 
 export type InsuranceSchema = typeof insuranceSchema;

@@ -15,6 +15,7 @@
   import TableSkeleton from '$appui/TableSkeleton.svelte';
   import AppTable from '$layout/AppTable.svelte';
   import type { ColumnDef } from '@tanstack/table-core';
+  import type { AppTableFeatures } from '$ui/data-table/index.js';
   import { renderComponent, renderSnippet } from '$ui/data-table';
   import LabelWithIcon from '$appui/LabelWithIcon.svelte';
   import ResourceState from '$appui/ResourceState.svelte';
@@ -24,7 +25,7 @@
   import { vehicleStore } from '$stores/vehicle.svelte';
   import * as m from '$lib/paraglide/messages';
 
-  const columns: ColumnDef<MaintenanceLog>[] = [
+  const columns: ColumnDef<AppTableFeatures, MaintenanceLog, unknown>[] = [
     {
       accessorKey: 'date',
       header: () =>
@@ -106,6 +107,18 @@
     }
   ];
 
+  /** The columns as they are written in the table, plus plain numbers for people who type those. */
+  const searchText = (log: MaintenanceLog) =>
+    [
+      formatTableDate(log.date),
+      formatTableDistance(log.odometer),
+      log.odometer,
+      log.serviceCenter,
+      formatTableCurrency(log.cost),
+      log.cost,
+      log.notes
+    ].join(' ');
+
   $effect(() => {
     if (vehicleStore.selectedId) maintenanceStore.refreshMaintenanceLogs();
   });
@@ -119,7 +132,7 @@
   <ResourceState state="empty" message={m.maintenance_list_empty()} />
 {:else}
   <div id="maintenance-log-table" class="maintenance-log-table">
-    <AppTable data={maintenanceStore.maintenanceLogs || []} {columns} />
+    <AppTable data={maintenanceStore.maintenanceLogs || []} {columns} {searchText} />
   </div>
 {/if}
 

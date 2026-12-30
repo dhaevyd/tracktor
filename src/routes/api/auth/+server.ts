@@ -3,6 +3,10 @@ import { json, error } from '@sveltejs/kit';
 import * as authService from '$server/services/authService';
 import { env } from '$lib/config/env.server';
 import { withRouteErrorHandling } from '$server/utils/route-handler';
+import { AppError, Status } from '$server/exceptions/AppError';
+import { LoginThrottle } from '$server/utils/login-throttle';
+
+const loginThrottle = new LoginThrottle();
 
 // POST /api/auth - Login with username/password
 export const POST: RequestHandler = async (event) => {
@@ -14,7 +18,22 @@ export const POST: RequestHandler = async (event) => {
       throw error(400, 'Username and password are required');
     }
 
+    let address = 'unknown';
+    try {
+      address = event.getClientAddress();
+    } catch {
+      // Not available in every environment; the username still separates the counts.
+    }
+    const key = `${address}|${String(body.username).toLowerCase()}`;
+    if (!loginThrottle.attempt(key)) {
+      throw new AppError(
+        'Too many failed logins. Try again in 15 minutes.',
+        Status.TOO_MANY_REQUESTS
+      );
+    }
+
     const result = await authService.loginUser(body.username, body.password);
+    loginThrottle.succeeded(key);
 
     // Set session cookie
     if (result.data?.sessionToken) {

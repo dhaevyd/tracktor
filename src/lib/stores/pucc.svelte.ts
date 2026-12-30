@@ -2,7 +2,7 @@ import type { PollutionCertificate } from '$lib/domain';
 import { apiClient } from '$lib/helper/api.helper';
 import type { ApiResponse } from '$lib/response';
 import { vehicleStore } from './vehicle.svelte';
-import { onMount } from 'svelte';
+import { untrack } from 'svelte';
 
 class PuccStore {
   pollutionCerts = $state<PollutionCertificate[]>();
@@ -13,17 +13,29 @@ class PuccStore {
   editMode = $state(false);
   error = $state<string>();
 
-  refreshPuccs = () => {
-    if (!this.vehicleId) return;
+  loadedFor = $state<string>();
+
+  refreshPuccs = async () => {
+    const vehicleId = vehicleStore.selectedId;
+    if (!vehicleId) return;
+    if (untrack(() => this.loadedFor) !== vehicleId) {
+      this.pollutionCerts = undefined;
+      this.loadedFor = undefined;
+      this.error = undefined;
+    }
+
     this.processing = true;
-    apiClient
-      .get<ApiResponse>(`/vehicles/${this.vehicleId}/pucc`)
-      .then(({ data: res }) => {
-        this.pollutionCerts = res.data;
-        this.error = undefined;
-      })
-      .catch((err) => (this.error = 'Failed to fetch PUCCs'))
-      .finally(() => (this.processing = false));
+    try {
+      const { data: res } = await apiClient.get<ApiResponse>(`/vehicles/${vehicleId}/pucc`);
+      if (vehicleStore.selectedId !== vehicleId) return;
+      this.pollutionCerts = res.data;
+      this.loadedFor = vehicleId;
+      this.error = undefined;
+    } catch {
+      if (vehicleStore.selectedId === vehicleId) this.error = 'Failed to fetch PUCCs';
+    } finally {
+      this.processing = false;
+    }
   };
 
   openForm = (state: boolean, id?: string | null, vehicleId?: string) => {

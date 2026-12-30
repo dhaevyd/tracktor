@@ -313,7 +313,7 @@
             >
               {effectivePlaceholder}
             </span>
-            <span id="file-drop-zone-details" class="text-muted-foreground/75 truncate text-xs">
+            <span id="file-drop-zone-details" class="text-muted-foreground truncate text-xs">
               {m.dropzone_hint_accept_limit({
                 types: accept.replace(/,/g, ', '),
                 size: displaySize(maxFileSize)

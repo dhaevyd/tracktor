@@ -1,135 +1,139 @@
 <script lang="ts">
-  import Calendar from '@lucide/svelte/icons/calendar';
-  import FileText from '@lucide/svelte/icons/file-text';
-  import MapPin from '@lucide/svelte/icons/map-pin';
-  import BadgeCheck from '@lucide/svelte/icons/badge-check';
-  import Paperclip from '@lucide/svelte/icons/paperclip';
-  import Repeat from '@lucide/svelte/icons/repeat';
-  import AttachmentLink from '$lib/components/app/AttachmentLink.svelte';
-  import FeatureRecordCard from '$appui/FeatureRecordCard.svelte';
-  import FeatureRecordCardSkeleton from '$appui/FeatureRecordCardSkeleton.svelte';
-  import RecordDetailItem from '$appui/RecordDetailItem.svelte';
+  import Leaf from '@lucide/svelte/icons/leaf';
+
+  import CertificateDetails from '$appui/CertificateDetails.svelte';
+  import CertificateDocument from '$appui/CertificateDocument.svelte';
+  import CertificateList from '$appui/CertificateList.svelte';
+  import { toneChip } from '$feature/overview/compliance-rows';
+  import type { Certificate } from '$lib/domain/certificates';
+  import type { PollutionCertificate } from '$lib/domain/pucc';
+  import {
+    certificateHeadline,
+    certificateTerm,
+    facts,
+    toneFill,
+    toneSmallText
+  } from '$lib/helper/certificate.helper';
   import { formatDate } from '$lib/helper/format.helper';
   import { getNextDueDate } from '$lib/helper/recurrence.helper';
-  import PuccContextMenu from './PuccContextMenu.svelte';
+  import * as m from '$lib/paraglide/messages';
   import { puccStore } from '$stores/pucc.svelte';
   import { vehicleStore } from '$stores/vehicle.svelte';
-  import ResourceState from '$appui/ResourceState.svelte';
-  import { getPuccRecurrenceTypeLabel } from '$lib/domain/pucc';
-  import type { PollutionCertificate } from '$lib/domain/pucc';
-  import * as m from '$lib/paraglide/messages';
 
-  const getNextPuccDue = (pucc: PollutionCertificate) => {
-    const baseDate = pucc.expiryDate ?? pucc.issueDate;
-    if (!baseDate) return null;
-    if (pucc.recurrenceType === 'no_end') return null;
-    if (pucc.recurrenceType === 'none') return baseDate;
-    return getNextDueDate(new Date(baseDate), pucc.recurrenceType, pucc.recurrenceInterval);
-  };
+  import PuccContextMenu from './PuccContextMenu.svelte';
+
+  /** The gauge, in twelfths of the term like the months of a year. */
+  const SEGMENTS = 12;
+
+  /** Only for certificates that renew by themselves; otherwise the end date already says it. */
+  function nextDue(pucc: PollutionCertificate): string | null {
+    const base = pucc.expiryDate ?? pucc.issueDate;
+    if (pucc.isCompleted || !base) return null;
+    if (pucc.recurrenceType !== 'yearly' && pucc.recurrenceType !== 'monthly') return null;
+    const next = getNextDueDate(new Date(base), pucc.recurrenceType, pucc.recurrenceInterval);
+    return next && formatDate(next);
+  }
+
+  const records = $derived(
+    (puccStore.pollutionCerts ?? []).map((item): Certificate<PollutionCertificate> => ({
+      id: item.id!,
+      source: item,
+      start: item.issueDate,
+      end: item.expiryDate,
+      isCompleted: item.isCompleted,
+      facts: facts([
+        [m.pollution_col_certificate_number(), item.certificateNumber],
+        [m.pollution_col_testing_center(), item.testingCenter],
+        [m.pollution_col_next_due(), nextDue(item)]
+      ]),
+      notes: item.notes,
+      attachment: item.attachment
+    }))
+  );
 
   $effect(() => {
     if (vehicleStore.selectedId) puccStore.refreshPuccs();
   });
 </script>
 
-{#if puccStore.processing}
-  <FeatureRecordCardSkeleton containerId="pollution-list-skeleton" />
-{:else if puccStore.error}
-  <ResourceState state="error" message={puccStore.error} />
-{:else if puccStore.pollutionCerts?.length === 0}
-  <ResourceState state="empty" message={m.pollution_list_empty()} />
-{:else}
-  {#each puccStore.pollutionCerts as pucc (pucc.id)}
-    {@const nextDue = getNextPuccDue(pucc)}
-    <FeatureRecordCard
-      id="pollution-certificate-item-{pucc.id}"
-      class="pollution-certificate-item bg-secondary lg:bg-background/50"
-      title={pucc.certificateNumber}
-      titleIcon={BadgeCheck}
-      titleClass="text-fuchsia-500 dark:text-fuchsia-400"
-    >
-      {#snippet actions()}
-        <PuccContextMenu
-          {pucc}
-          onaction={() => {
-            puccStore.refreshPuccs();
-          }}
-        />
-      {/snippet}
+{#snippet menu(pucc: PollutionCertificate)}
+  <PuccContextMenu {pucc} onaction={() => puccStore.refreshPuccs()} />
+{/snippet}
 
-      <RecordDetailItem
-        label={m.pollution_col_issue_date()}
-        value={formatDate(pucc.issueDate)}
-        icon={Calendar}
-        class="text-gray-900 dark:text-gray-100"
+<CertificateList
+  name="pollution-certificate"
+  {records}
+  loading={puccStore.processing}
+  error={puccStore.error}
+>
+  {#snippet card(record, status, used)}
+    {@const left = Math.ceil(((100 - used) / 100) * SEGMENTS)}
+    <article
+      id="pollution-certificate-item-{record.id}"
+      class={[
+        'pollution-certificate-item relative overflow-hidden rounded-xl p-5',
+        toneChip[status.tone]
+      ]}
+    >
+      <Leaf
+        aria-hidden="true"
+        class={[
+          'pointer-events-none absolute -end-6 -bottom-8 size-44 opacity-10',
+          toneSmallText[status.tone]
+        ]}
       />
-      {#if pucc.expiryDate}
-        <RecordDetailItem
-          label={m.pollution_col_expiry_date()}
-          value={formatDate(pucc.expiryDate)}
-          icon={Calendar}
-          class="text-gray-900 dark:text-gray-100"
-        />
-      {/if}
-      <RecordDetailItem
-        label={m.pollution_col_next_due()}
-        icon={Calendar}
-        class="text-gray-900 dark:text-gray-100"
-      >
-        <span>
-          {#if nextDue}
-            {formatDate(nextDue)}
-          {:else if pucc.recurrenceType === 'no_end'}
-            {m.col_no_end_date()}
-          {:else}
-            —
-          {/if}
-        </span>
-      </RecordDetailItem>
-      {#if pucc.recurrenceType && pucc.recurrenceType !== 'none'}
-        <RecordDetailItem
-          label={m.pollution_col_recurrence()}
-          icon={Repeat}
-          class="text-gray-900 md:col-span-2 dark:text-gray-100"
+      <div class="relative space-y-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3
+              class={[
+                'text-2xl leading-tight font-semibold tracking-tight tabular-nums',
+                toneSmallText[status.tone]
+              ]}
+            >
+              {certificateHeadline(status, record.start)}
+            </h3>
+            <p class="mt-1 text-sm tabular-nums">{certificateTerm(record)}</p>
+          </div>
+          {@render menu(record.source)}
+        </div>
+        <div class="flex gap-1" aria-hidden="true">
+          {#each { length: SEGMENTS }, i (i)}
+            <span
+              class={[
+                'h-6 flex-1 rounded-sm',
+                i < left ? toneFill[status.tone] : 'bg-foreground/10'
+              ]}
+            ></span>
+          {/each}
+        </div>
+        <CertificateDetails {record} />
+      </div>
+    </article>
+  {/snippet}
+
+  {#snippet past(items)}
+    <ul class="divide-border divide-y">
+      {#each items as record (record.id)}
+        <li
+          id="pollution-certificate-item-{record.id}"
+          class="pollution-certificate-item text-muted-foreground flex items-start gap-3 py-3 text-sm"
         >
-          <span>
-            {getPuccRecurrenceTypeLabel(pucc.recurrenceType, m)}
-            {#if (pucc.recurrenceType === 'yearly' || pucc.recurrenceType === 'monthly') && pucc.recurrenceInterval > 1}
-              ({m.recurrence_every()}
-              {pucc.recurrenceInterval}
-              {pucc.recurrenceType === 'yearly'
-                ? m.recurrence_interval_years()
-                : m.recurrence_interval_months()})
-            {/if}
-          </span>
-        </RecordDetailItem>
-      {/if}
-      <RecordDetailItem
-        label={m.pollution_col_testing_center()}
-        value={pucc.testingCenter}
-        icon={MapPin}
-        class="text-gray-900 dark:text-gray-100"
-      />
-      {#if pucc.notes}
-        <RecordDetailItem
-          label={m.pollution_col_notes()}
-          value={pucc.notes}
-          icon={FileText}
-          class="text-gray-900 md:col-span-2 dark:text-gray-100"
-        />
-      {/if}
-      {#if pucc.attachment}
-        {@const fileName = pucc.attachment}
-        <RecordDetailItem
-          label={m.col_attachment()}
-          icon={Paperclip}
-          class="text-gray-900 md:col-span-2 dark:text-gray-100"
-        >
-          <AttachmentLink {fileName}>
-            <span class="text-sm">{m.pollution_col_view_certificate()}</span>
-          </AttachmentLink>
-        </RecordDetailItem>
-      {/if}
-    </FeatureRecordCard>
-  {/each}
-{/if}
+          <Leaf class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <p class="tabular-nums">{certificateTerm(record)}</p>
+            <p class="text-xs break-words">
+              {[
+                record.isCompleted ? m.record_completed() : m.certificate_ended(),
+                ...record.facts.map((fact) => fact.value)
+              ].join(' · ')}
+            </p>
+            {#if record.notes}<p class="text-xs break-words">{record.notes}</p>{/if}
+            <CertificateDocument fileName={record.attachment} />
+          </div>
+          {@render menu(record.source)}
+        </li>
+      {/each}
+    </ul>
+  {/snippet}
+</CertificateList>

@@ -33,13 +33,16 @@
     try {
       const success = await authStore.register(username, password);
       if (success) {
-        goto('/dashboard');
+        goto('/welcome');
       }
     } finally {
       processing = false;
     }
   };
 </script>
+
+<h1 class="text-xl font-bold">{m.setup_account_title()}</h1>
+<p class="text-muted-foreground mt-1 mb-5 text-sm">{m.setup_account_body()}</p>
 
 <form id="auth-register-form" onsubmit={handleRegister}>
   <fieldset disabled={processing} class="w-full">

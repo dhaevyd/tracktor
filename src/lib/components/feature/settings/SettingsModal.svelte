@@ -57,6 +57,9 @@
     featureFuelLog: z.boolean().default(true),
     featureMaintenance: z.boolean().default(true),
     featurePucc: z.boolean().default(true),
+    featureRoadTax: z.boolean().default(true),
+    featureNct: z.boolean().default(true),
+    featureTyreHealth: z.boolean().default(true),
     featureReminders: z.boolean().default(true),
     featureInsurance: z.boolean().default(true),
     featureOverview: z.boolean().default(true)
@@ -79,7 +82,6 @@
         localConfig.forEach((item) => configMap.set(item.key, item));
 
         Object.entries(f.data).forEach(([key, value]) => {
-          if (key === 'theme') return;
           const stringValue =
             typeof value === 'boolean' ? String(value) : ((value || '') as string);
           const existing = configMap.get(key);
@@ -129,6 +131,9 @@
     featureFuelLog: 'features',
     featureMaintenance: 'features',
     featurePucc: 'features',
+    featureRoadTax: 'features',
+    featureNct: 'features',
+    featureTyreHealth: 'features',
     featureReminders: 'features',
     featureInsurance: 'features',
     featureOverview: 'features'
@@ -232,9 +237,9 @@
 </script>
 
 <Dialog.Root onOpenChange={(state) => !state && sheetStore.closeSheet()}>
-  <Dialog.Trigger class={buttonVariants({ variant: 'ghost', size: 'icon' })}
-    ><Settings class="text-primary h-[1.2rem] w-[1.2rem]" /></Dialog.Trigger
-  >
+  <Dialog.Trigger class={buttonVariants({ variant: 'ghost', size: 'icon' })}>
+    <Settings class="text-primary h-[1.2rem] w-[1.2rem]" />
+  </Dialog.Trigger>
   <Dialog.Content showCloseButton={false} class="flex h-[70vh] w-full max-w-xl flex-col p-0">
     <!-- Modal Header -->
     <div class="flex shrink-0 items-center justify-between border-b px-6 pt-4 pb-2">

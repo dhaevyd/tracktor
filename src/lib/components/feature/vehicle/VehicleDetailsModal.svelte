@@ -19,7 +19,7 @@
 
   // Dynamic image URL - fallback to default if vehicle doesn't have image
   const imageUrl = $derived(
-    vehicle.image ? withBase(`/api/files/${vehicle.image}`) : '/default-vehicle.png'
+    vehicle.image ? withBase(`/api/files/${vehicle.image}`) : '/default-vehicle.webp'
   );
   const fuelLabel = $derived(
     vehicle.fuelType ? getFuelTypeLabel(vehicle.fuelType, m) : getFuelTypeLabel('petrol', m)
@@ -32,7 +32,7 @@
     <!-- Vehicle Image Header -->
     <div
       class="relative h-48 w-full rounded-t-lg bg-cover bg-center"
-      style={`background-image: url('${imageUrl}'), url('/default-vehicle.png')`}
+      style={`background-image: url('${imageUrl}'), url('/default-vehicle.webp')`}
     >
       <div class="absolute inset-0 rounded-t-lg bg-black/30"></div>
       {#if vehicle.color}
@@ -61,7 +61,7 @@
     <div class="flex flex-wrap gap-2 px-5 pt-4">
       {#if vehicle.licensePlate}
         <span
-          class="border-input bg-background rounded-full border px-3 py-1 text-xs font-semibold"
+          class="plate-chars border-input bg-background rounded-full border px-3 py-1 text-xs font-semibold"
         >
           {vehicle.licensePlate}
         </span>

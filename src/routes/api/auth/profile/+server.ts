@@ -20,7 +20,7 @@ export const PUT: RequestHandler = async (event) => {
     const body = event.locals.requestBody || (await event.request.json());
 
     // Validate request body
-    if (!body.username && !body.newPassword) {
+    if (!body.username && !body.newPassword && body.onboarded !== true) {
       throw error(400, 'At least username or new password is required');
     }
 
@@ -36,7 +36,8 @@ export const PUT: RequestHandler = async (event) => {
     const result = await authService.updateUserProfile(user.id, {
       username: body.username,
       currentPassword: body.currentPassword,
-      newPassword: body.newPassword
+      newPassword: body.newPassword,
+      onboarded: body.onboarded === true
     });
 
     return json(result);

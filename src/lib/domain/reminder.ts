@@ -10,6 +10,23 @@ export const REMINDER_TYPES = {
   custom: 'custom'
 } as const;
 
+/** The tab each reminder type belongs to; types not listed are always offered. */
+const REMINDER_TYPE_FEATURES = {
+  insurance: 'featureInsurance',
+  pollution: 'featurePucc'
+} as const;
+
+export function availableReminderTypes(
+  configs: Partial<Record<'featureInsurance' | 'featurePucc', boolean>>,
+  current?: string
+): (keyof typeof REMINDER_TYPES)[] {
+  const features: Partial<Record<string, keyof typeof configs>> = REMINDER_TYPE_FEATURES;
+  return (Object.keys(REMINDER_TYPES) as (keyof typeof REMINDER_TYPES)[]).filter((type) => {
+    const feature = features[type];
+    return type === current || !feature || configs[feature] !== false;
+  });
+}
+
 export const REMINDER_SCHEDULES = {
   same_day: 'same_day',
   one_day_before: 'one_day_before',

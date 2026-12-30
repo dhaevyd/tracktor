@@ -37,26 +37,36 @@ function getEmbedColor(notifications: DispatchNotification[], colors: Notificati
   return colors.information;
 }
 
+function formatNotificationType(type: string, inspectionName: string): string {
+  if (type === 'nct') return inspectionName;
+
+  return type
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .replace(/^./, (character) => character.toUpperCase());
+}
+
 function buildDiscordPayload(
   notifications: DispatchNotification[],
-  colors: NotificationColors
+  colors: NotificationColors,
+  inspectionName: string
 ): object {
   const fields = notifications.map((n) => ({
-    name: `${n.vehicleName} — ${n.type.charAt(0).toUpperCase() + n.type.slice(1)}`,
+    name: `${n.vehicleName} — ${formatNotificationType(n.type, inspectionName)}`,
     value: n.message || '\u200b',
     inline: false
   }));
 
   return {
-    username: 'Tracktor',
+    username: 'Glovebox',
     embeds: [
       {
-        title: 'Tracktor Notification Summary',
+        title: 'Glovebox Notification Summary',
         color: getEmbedColor(notifications, colors),
         description: `You have ${notifications.length} pending notification${notifications.length === 1 ? '' : 's'}`,
         fields,
         footer: {
-          text: `Tracktor • ${new Date().toISOString()}`
+          text: `Glovebox • ${new Date().toISOString()}`
         }
       }
     ]
@@ -67,6 +77,7 @@ export async function sendDiscordNotification(
   provider: NotificationProviderWithParsedConfig,
   notifications: DispatchNotification[],
   webhookUrl: string,
+  inspectionName: string,
   colors?: Partial<NotificationColors>
 ): Promise<DispatchResult> {
   if (!webhookUrl) {
@@ -90,7 +101,7 @@ export async function sendDiscordNotification(
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(buildDiscordPayload(notifications, resolvedColors))
+      body: JSON.stringify(buildDiscordPayload(notifications, resolvedColors, inspectionName))
     });
 
     if (!response.ok) {
@@ -137,13 +148,13 @@ export async function testDiscordNotification(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        username: 'Tracktor',
+        username: 'Glovebox',
         embeds: [
           {
-            title: 'Tracktor Test Notification',
+            title: 'Glovebox Test Notification',
             color: DEFAULT_COLORS.information,
-            description: testMessage || 'This is a test notification from Tracktor',
-            footer: { text: `Tracktor • ${new Date().toISOString()}` }
+            description: testMessage || 'This is a test notification from Glovebox',
+            footer: { text: `Glovebox • ${new Date().toISOString()}` }
           }
         ]
       })

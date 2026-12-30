@@ -16,7 +16,8 @@ const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = {
 };
 
 export function sanitizeUploadFilename(filename: string): string {
-  return `${Date.now()}-${filename.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+  // A run of dots would later be refused as a path that climbs out of the folder.
+  return `${Date.now()}-${filename.replace(/[^a-zA-Z0-9.-]/g, '_').replace(/\.{2,}/g, '.')}`;
 }
 
 export function assertSafeUploadFilename(filename: string): void {

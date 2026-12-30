@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Glovebox</string>
+    <string name="title_activity_main">Glovebox</string>
+    <string name="package_name">app.glovebox.mobile</string>
+    <string name="custom_url_scheme">app.glovebox.mobile</string>
+    <string name="leave_title">Leave this server?</string>
+    <string name="change_server">Change server</string>
+    <string name="close_app">Close app</string>
+    <string name="stay">Stay</string>
+    <string name="saved">File saved</string>
+    <string name="save_failed">Could not save the file</string>
+</resources>

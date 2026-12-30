@@ -28,6 +28,22 @@
   }: Props = $props();
 
   let open = $state(false);
+
+  const isDecimalNumber = $derived(
+    type === 'number' &&
+      restProps.step !== undefined &&
+      String(restProps.step) !== '1' &&
+      (String(restProps.step) === 'any' || String(restProps.step).includes('.'))
+  );
+
+  const resolvedInputMode = $derived(
+    restProps.inputmode ??
+      (type === 'number' ? (isDecimalNumber ? 'decimal' : 'numeric') : undefined)
+  );
+
+  const resolvedPattern = $derived(
+    restProps.pattern ?? (type === 'number' && !isDecimalNumber ? '[0-9]*' : undefined)
+  );
 </script>
 
 <div id="input-wrapper" class="relative">
@@ -127,6 +143,8 @@
       {type}
       bind:value
       {...restProps}
+      inputmode={resolvedInputMode}
+      pattern={resolvedPattern}
     />
   {/if}
 

@@ -1,4 +1,22 @@
+import { isOptionalFeature, type OptionalFeature } from '$lib/domain/features';
+import type { Configs } from '$lib/domain/config';
+import * as m from '$lib/paraglide/messages';
 import { configStore } from '$stores/config.svelte';
+import { vehicleStore } from '$stores/vehicle.svelte';
+
+/** Whether the selected vehicle has this tab: on for everyone, and not hidden for this vehicle. */
+export function isTabOn(key: keyof Configs): boolean {
+  if (configStore.configs[key] !== true) return false;
+  return !isOptionalFeature(key) || !vehicleStore.selected?.hiddenFeatures?.includes(key);
+}
+
+export const optionalFeatureLabel = (feature: OptionalFeature): string =>
+  ({
+    featureInsurance: () => m.nav_insurance(),
+    featureRoadTax: () => m.nav_road_tax(),
+    featureNct: () => configStore.configs.inspectionName,
+    featurePucc: () => m.nav_pollution()
+  })[feature]();
 
 /**
  * Check if a specific feature is enabled in the configuration
@@ -7,8 +25,8 @@ import { configStore } from '$stores/config.svelte';
  */
 export function isFeatureEnabled(feature: string): boolean {
   const featureKey =
-    `feature${feature.charAt(0).toUpperCase()}${feature.slice(1)}` as keyof typeof configStore.configs;
-  return configStore.configs[featureKey] === true;
+    `feature${feature.charAt(0).toUpperCase()}${feature.slice(1)}` as keyof Configs;
+  return isTabOn(featureKey);
 }
 
 /**
@@ -18,6 +36,9 @@ export const Features = {
   FUEL_LOG: 'fuelLog',
   MAINTENANCE: 'maintenance',
   PUCC: 'pucc',
+  ROAD_TAX: 'roadTax',
+  NCT: 'nct',
+  TYRE_HEALTH: 'tyreHealth',
   REMINDERS: 'reminders',
   INSURANCE: 'insurance',
   OVERVIEW: 'overview'
@@ -29,12 +50,15 @@ export const Features = {
  */
 export function getEnabledFeatures(): string[] {
   const features = [];
-  if (configStore.configs.featureFuelLog) features.push(Features.FUEL_LOG);
-  if (configStore.configs.featureMaintenance) features.push(Features.MAINTENANCE);
-  if (configStore.configs.featurePucc) features.push(Features.PUCC);
-  if (configStore.configs.featureReminders) features.push(Features.REMINDERS);
-  if (configStore.configs.featureInsurance) features.push(Features.INSURANCE);
-  if (configStore.configs.featureOverview) features.push(Features.OVERVIEW);
+  if (isTabOn('featureFuelLog')) features.push(Features.FUEL_LOG);
+  if (isTabOn('featureMaintenance')) features.push(Features.MAINTENANCE);
+  if (isTabOn('featurePucc')) features.push(Features.PUCC);
+  if (isTabOn('featureRoadTax')) features.push(Features.ROAD_TAX);
+  if (isTabOn('featureNct')) features.push(Features.NCT);
+  if (isTabOn('featureTyreHealth')) features.push(Features.TYRE_HEALTH);
+  if (isTabOn('featureReminders')) features.push(Features.REMINDERS);
+  if (isTabOn('featureInsurance')) features.push(Features.INSURANCE);
+  if (isTabOn('featureOverview')) features.push(Features.OVERVIEW);
   return features;
 }
 

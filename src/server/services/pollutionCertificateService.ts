@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import type { ApiResponse } from '$lib/response';
 import type { PollutionCertificate } from '$lib/domain/pucc';
 import { validateVehicleExists, performDelete } from '../utils/serviceUtils';
-import { clearFixedEndDate } from './domain-payload.helper';
+import { clearFixedEndDate, editableFields } from './domain-payload.helper';
 import { createSuccessResponse, requireRecord } from './service-response.helper';
 
 type PollutionCertificatePayload = {
@@ -16,11 +16,13 @@ type PollutionCertificatePayload = {
   testingCenter: string;
   notes: string | null;
   attachment: string | null;
+  isCompleted?: boolean;
 };
 
 export const addPollutionCertificate = async (
   vehicleId: string,
-  pollutionCertificateData: PollutionCertificatePayload
+  pollutionCertificateData: PollutionCertificatePayload,
+  createdBy: string | null = null
 ): Promise<ApiResponse> => {
   await validateVehicleExists(vehicleId);
   const sanitizedPayload = clearFixedEndDate(pollutionCertificateData);
@@ -29,6 +31,7 @@ export const addPollutionCertificate = async (
     .values({
       ...sanitizedPayload,
       vehicleId: vehicleId,
+      createdBy,
       id: undefined
     })
     .returning();
@@ -74,12 +77,27 @@ export const updatePollutionCertificate = async (
 
   const updatedCertificate = await db
     .update(schema.pollutionCertificateTable)
-    .set(clearFixedEndDate(pollutionCertificateData))
+    .set(editableFields(clearFixedEndDate(pollutionCertificateData)))
     .where(eq(schema.pollutionCertificateTable.id, id))
     .returning();
   return createSuccessResponse(
     updatedCertificate[0],
     'Pollution certificate updated successfully.'
+  );
+};
+
+export const markPollutionCertificateCompleted = async (
+  id: string,
+  isCompleted: boolean
+): Promise<ApiResponse> => {
+  const [updated] = await db
+    .update(schema.pollutionCertificateTable)
+    .set({ isCompleted })
+    .where(eq(schema.pollutionCertificateTable.id, id))
+    .returning();
+  return createSuccessResponse(
+    requireRecord(updated, `No PUCC found for id : ${id}`),
+    `Pollution certificate marked as ${isCompleted ? 'completed' : 'active'}.`
   );
 };
 

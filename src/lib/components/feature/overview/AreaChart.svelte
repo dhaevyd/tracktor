@@ -2,7 +2,7 @@
   import * as Chart from '$ui/chart/index.js';
   import { scaleUtc } from 'd3-scale';
   import { curveCatmullRom } from 'd3-shape';
-  import { Area, AreaChart, LinearGradient, type AreaChartPropsObjProp } from 'layerchart';
+  import { Area, AreaChart, LinearGradient, type AreaChartProps } from 'layerchart';
   import type { DataPoint } from '$lib/domain';
   import LabelWithIcon from '$appui/LabelWithIcon.svelte';
   import CircleSlash2 from '@lucide/svelte/icons/circle-slash-2';
@@ -37,7 +37,7 @@
       motion: 'tween'
     },
     xAxis: {
-      format: (v) => v.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+      format: (v: Date) => v.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
       tickLabelProps: {
         rotate: 325,
         textAnchor: 'end'
@@ -47,7 +47,7 @@
       style: 'stroke-dasharray: 2',
       class: 'stroke-1'
     }
-  } satisfies AreaChartPropsObjProp;
+  } satisfies AreaChartProps<ChartPoint>['props'];
 
   const chartConfig = $derived({
     data: {
@@ -79,12 +79,12 @@
 
 <div
   id="chart-area-{title}"
-  class="area-chart lg:bg-background/50 bg-secondary relative rounded-lg px-4 pt-2 pb-6 lg:p-6"
+  class="area-chart border-border/60 bg-card/75 relative rounded-xl border px-4 pt-3 pb-6 shadow-xs backdrop-blur-sm lg:p-6"
 >
-  <div class="mb-4 flex flex-row items-center justify-start gap-2 font-bold">
-    <span>{title}</span>
+  <div class="mb-4 flex flex-row items-center justify-between gap-2">
+    <span class="text-foreground text-sm font-semibold tracking-tight lg:text-base">{title}</span>
     <span
-      class="bg-background/90 text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium shadow-sm"
+      class="mono bg-muted/70 text-foreground border-border/60 rounded-full border px-2.5 py-0.5 text-[11px] font-medium shadow-2xs"
     >
       Avg: {formattedAverage}
     </span>

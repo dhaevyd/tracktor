@@ -24,7 +24,9 @@
   const toggleCompleted = () => {
     markInsuranceCompleted(insurance, !insurance.isCompleted).then((res) => {
       if (res.status === 'OK') {
-        toast.success(insurance.isCompleted ? 'Insurance marked as active.' : 'Insurance marked as completed.');
+        toast.success(
+          insurance.isCompleted ? 'Insurance marked as active.' : 'Insurance marked as completed.'
+        );
         onaction();
       } else {
         toast.error(res.error || 'Failed to update insurance.');
@@ -34,6 +36,7 @@
 </script>
 
 <CrudActionsMenu
+  record={insurance}
   menuId="insurance-context-menu"
   triggerId="insurance-menu-trigger"
   contentId="insurance-menu-content"

@@ -4,10 +4,11 @@
 // eslint-disable-next-line no-undef
 declare let self: ServiceWorkerGlobalScope;
 
-import { build, files, version } from '$service-worker';
+import { assets, immutable } from '$app/manifest';
+import { version } from '$app/env';
 
 const CACHE = `cache-${version}`;
-const ASSETS = [...build, ...files];
+const ASSETS = [...immutable.map((file) => file.path), ...assets.map((file) => file.path)];
 
 // Install service worker
 self.addEventListener('install', (event: any) => {

@@ -1,6 +1,5 @@
-import { sequence } from '@sveltejs/kit/hooks';
+import { sequence, type Handle, type HandleServerError } from '@sveltejs/kit/hooks';
 import { paraglideMiddleware } from '$lib/paraglide/server';
-import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { createErrorResponseBody, logError } from './server/utils/errorHandler';
 
 import {
@@ -81,12 +80,13 @@ const initPromise = (async () => {
   }
 })();
 
-const buildMiddlewares = () => [
+// Built once so the rate limiter keeps its counts between requests.
+middlewareChain.init([
   new CorsMiddleware(),
-  new AuthMiddleware(),
   new RateLimitMiddleware(),
+  new AuthMiddleware(),
   new LoggingMiddleware()
-];
+]);
 
 export const handleError: HandleServerError = async ({ error, event }) => {
   logError(error, event);
@@ -98,8 +98,6 @@ export const handleError: HandleServerError = async ({ error, event }) => {
 
 const originalHandle: Handle = async ({ event, resolve }) => {
   await initPromise;
-  middlewareChain.init(buildMiddlewares());
-
   const middlewareResult = await middlewareChain.handle(event);
 
   if (middlewareResult.response) {
@@ -115,7 +113,7 @@ const originalHandle: Handle = async ({ event, resolve }) => {
 
 const handleParaglide: Handle = ({ event, resolve }) =>
   paraglideMiddleware(event.request, ({ request, locale }) => {
-    event.request = request;
+    (event as { request: Request }).request = request;
 
     return resolve(event, {
       transformPageChunk: ({ html }) => {

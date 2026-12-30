@@ -1,6 +1,7 @@
 import type { RequestHandler } from './$types';
 import { json, error } from '@sveltejs/kit';
 import * as autocompleteService from '$server/services/autocompleteService';
+import { vehicleScope } from '$server/services/accessService';
 import { withRouteErrorHandling } from '$server/utils/route-handler';
 
 export const GET: RequestHandler = async (event) => {
@@ -9,6 +10,11 @@ export const GET: RequestHandler = async (event) => {
 
     if (!field) {
       throw error(400, 'Field parameter is required');
+    }
+
+    // Suggestions are drawn from every vehicle, so only those who see every vehicle get them.
+    if ((await vehicleScope(event.locals.user)) !== null) {
+      return json({ success: true, data: [] });
     }
 
     let result;

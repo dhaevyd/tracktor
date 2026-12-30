@@ -105,7 +105,7 @@
 
     <div class="space-y-2">
       <Label>From Name (Optional)</Label>
-      <Input bind:value={formFromName} placeholder="Tracktor Notifications" />
+      <Input bind:value={formFromName} placeholder="Glovebox Notifications" />
     </div>
   </div>
 

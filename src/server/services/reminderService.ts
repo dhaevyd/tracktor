@@ -103,7 +103,8 @@ const normalizeReminderPayload = (data: ReminderPayload, fallback?: Partial<Remi
 
 export const addReminder = async (
   vehicleId: string,
-  reminderData: ReminderPayload
+  reminderData: ReminderPayload,
+  createdBy: string | null = null
 ): Promise<ApiResponse> => {
   await validateVehicleExists(vehicleId);
   const payload = normalizeReminderPayload(reminderData);
@@ -112,6 +113,7 @@ export const addReminder = async (
     .values({
       ...payload,
       vehicleId,
+      createdBy,
       id: undefined
     })
     .returning();

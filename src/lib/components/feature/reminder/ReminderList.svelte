@@ -6,31 +6,18 @@
   import ResourceState from '$appui/ResourceState.svelte';
   import { reminderStore } from '$stores/reminder.svelte';
   import { vehicleStore } from '$stores/vehicle.svelte';
-  import { configStore } from '$stores/config.svelte';
   import {
     getReminderScheduleLabel,
     getRecurrenceTypeLabel,
     getReminderTypeLabel
   } from '$lib/domain/reminder';
 
-  function getReminderDisplayLabel(type: string): string {
-    switch (type) {
-      case 'maintenance':
-        return configStore.configs.labelMaintenanceTab || getReminderTypeLabel(type, m);
-      case 'insurance':
-        return configStore.configs.labelInsuranceTab || getReminderTypeLabel(type, m);
-      case 'pollution':
-        return configStore.configs.labelPollutionTab || getReminderTypeLabel(type, m);
-      default:
-        return getReminderTypeLabel(type, m);
-    }
-  }
   import { formatDate } from '$lib/helper/format.helper';
   import BellRing from '@lucide/svelte/icons/bell-ring';
   import Calendar from '@lucide/svelte/icons/calendar';
   import AlarmClock from '@lucide/svelte/icons/alarm-clock';
   import Repeat from '@lucide/svelte/icons/repeat';
-  import { browser } from '$app/environment';
+  import { browser } from '$app/env';
   import type { Reminder } from '$lib/domain';
   import FileText from '@lucide/svelte/icons/file-text';
   import ReminderContextMenu from './ReminderContextMenu.svelte';
@@ -76,8 +63,8 @@
   {#each reminders as reminder (reminderKey(reminder))}
     <FeatureRecordCard
       id="reminder-item-{reminderKey(reminder)}"
-      class="reminder-item bg-background/50"
-      title={getReminderDisplayLabel(reminder.type)}
+      class="reminder-item"
+      title={getReminderTypeLabel(reminder.type, m)}
       titleIcon={BellRing}
       titleClass="text-indigo-500 dark:text-indigo-400"
     >

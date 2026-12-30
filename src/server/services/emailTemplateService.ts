@@ -11,7 +11,10 @@ export interface NotificationGroup {
 /**
  * Group notifications by type
  */
-export function groupNotifications(notifications: Notification[]): NotificationGroup[] {
+export function groupNotifications(
+  notifications: Notification[],
+  inspectionName: string
+): NotificationGroup[] {
   const groups: Record<string, Notification[]> = {};
 
   notifications.forEach((notification) => {
@@ -24,14 +27,17 @@ export function groupNotifications(notifications: Notification[]): NotificationG
   return Object.entries(groups).map(([type, notifs]) => ({
     type,
     notifications: notifs,
-    ...getTypeMetadata(type)
+    ...getTypeMetadata(type, inspectionName)
   }));
 }
 
 /**
  * Get metadata for notification type (label, icon, colors)
  */
-function getTypeMetadata(type: string): {
+function getTypeMetadata(
+  type: string,
+  inspectionName: string
+): {
   label: string;
   color: string;
 } {
@@ -59,6 +65,14 @@ function getTypeMetadata(type: string): {
     pollution: {
       label: 'Pollution Certificate',
       color: '#0891b2'
+    },
+    roadTax: {
+      label: 'Road Tax',
+      color: '#d97706'
+    },
+    nct: {
+      label: inspectionName,
+      color: '#2563eb'
     },
     registration: {
       label: 'Registration',
@@ -156,7 +170,7 @@ export function generatePlainTextDigest(
   });
 
   text += `=====================================\n`;
-  text += `Open Tracktor to review and manage these notifications.\n`;
+  text += `Open Glovebox to review and manage these notifications.\n`;
 
   return text;
 }
@@ -183,21 +197,21 @@ export function generateHtmlDigest(
     .join('<br><br>');
 
   const appUrl = env.BASE_URL || '';
-  const appLinkHtml = appUrl ? `<a href="${escapeHtml(appUrl)}">Open Tracktor</a><br><br>` : '';
+  const appLinkHtml = appUrl ? `<a href="${escapeHtml(appUrl)}">Open Glovebox</a><br><br>` : '';
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Tracktor Notification Summary</title>
+	<title>Glovebox Notification Summary</title>
 </head>
 <body style="font-family: Arial, Helvetica, sans-serif; color: #111827; line-height: 1.6;">
-	<strong>Tracktor Notification Summary</strong><br>
+	<strong>Glovebox Notification Summary</strong><br>
 	You have <strong>${totalCount}</strong> pending notification${totalCount !== 1 ? 's' : ''}.<br><br>
 	${groupsHtml}<br><br>
 	${appLinkHtml}
-	This is an automated message from Tracktor.
+	This is an automated message from Glovebox.
 </body>
 </html>`;
 }

@@ -8,14 +8,18 @@
   import Wrench from '@lucide/svelte/icons/wrench';
   import Leaf from '@lucide/svelte/icons/leaf';
   import FileText from '@lucide/svelte/icons/file-text';
+  import ReceiptText from '@lucide/svelte/icons/receipt-text';
+  import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
   import Info from '@lucide/svelte/icons/info';
   import X from '@lucide/svelte/icons/x';
 
-  import { browser } from '$app/environment';
+  import { browser } from '$app/env';
   import { goto } from '$app/navigation';
   import type { Notification } from '$lib/domain/notification';
   import { vehicleStore } from '$stores/vehicle.svelte';
-  import { format } from 'date-fns';
+  import { daysUntil } from '$lib/domain/dashboard';
+  import { formatDate } from '$lib/helper/format.helper';
+  import { configStore } from '$stores/config.svelte';
   import {
     clearNotification,
     getNotifications,
@@ -53,6 +57,16 @@
       badge: 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-300',
       icon: Leaf
     },
+    roadTax: {
+      ring: 'border-amber-500/40 bg-amber-500/10 text-amber-600 dark:border-amber-500/50 dark:bg-amber-500/10',
+      badge: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+      icon: ReceiptText
+    },
+    nct: {
+      ring: 'border-blue-500/40 bg-blue-500/10 text-blue-600 dark:border-blue-500/50 dark:bg-blue-500/10',
+      badge: 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300',
+      icon: ClipboardCheck
+    },
     registration: {
       ring: 'border-amber-500/40 bg-amber-500/10 text-amber-600 dark:border-amber-500/50 dark:bg-amber-500/10',
       badge: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
@@ -68,6 +82,29 @@
       badge: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
       icon: Info
     }
+  };
+
+  const titleFor = (type: NotificationType) => {
+    const labels: Partial<Record<NotificationType, string>> = {
+      insurance: m.nav_insurance(),
+      pollution: m.nav_pollution(),
+      roadTax: m.nav_road_tax(),
+      nct: configStore.configs.inspectionName,
+      reminder: m.nav_reminders(),
+      maintenance: m.nav_maintenance()
+    };
+    return labels[type] ?? m.notifications_title();
+  };
+
+  const dueText = (notification: Notification) => {
+    const date = formatDate(notification.dueDate);
+    // A booked test is a day to be somewhere. It shares its type with the certificate's expiry.
+    const isTest = notification.notificationKey?.startsWith('nct-test:');
+    const expires =
+      !isTest && ['insurance', 'pollution', 'roadTax', 'nct'].includes(notification.type);
+    if (!expires) return `Due: ${date}`;
+    const passed = daysUntil(notification.dueDate, new Date(), configStore.configs.timezone) < 0;
+    return passed ? m.dashboard_expired({ date }) : m.dashboard_expires({ date });
   };
 
   let markingAsReadIds: Record<string, boolean> = {};
@@ -135,6 +172,8 @@
       information: '/dashboard',
       insurance: '/dashboard/insurance',
       pollution: '/dashboard/pollution',
+      roadTax: '/dashboard/road-tax',
+      nct: '/dashboard/nct',
       reminder: '/dashboard/reminders',
       maintenance: '/dashboard/maintenance',
       registration: '/dashboard', // Default to dashboard for now
@@ -249,7 +288,12 @@
       </span>
     {/if}
   </DropdownMenu.Trigger>
-  <DropdownMenu.Content id="notifications-menu" align="end" class="w-88 space-y-2">
+  <DropdownMenu.Content
+    id="notifications-menu"
+    align="end"
+    collisionPadding={12}
+    class="w-[min(22rem,calc(100vw-1.5rem))] space-y-2"
+  >
     <div id="notifications-header" class="flex items-center justify-between px-2 py-1.5">
       <span class="text-sm font-semibold">{m.notifications_title()}</span>
       <div class="flex items-center gap-2">
@@ -318,7 +362,7 @@
         <span>{m.notifications_caught_up()}</span>
       </div>
     {:else}
-      <div id="notifications-list-container" class="max-h-80 space-y-3 overflow-auto px-1 py-2">
+      <div id="notifications-list-container" class="max-h-[60vh] space-y-3 overflow-auto px-1 py-2">
         <ul id="notifications-api-list" class="space-y-2">
           {#each apiNotifications as notification (notification.id)}
             {@const displayType =
@@ -329,7 +373,7 @@
               <button
                 type="button"
                 onclick={() => handleNotificationClick(notification)}
-                class="notification-item border-border/50 bg-background/90 hover:bg-accent/50 flex w-full cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-left shadow-sm transition-colors"
+                class="notification-item border-border/50 bg-background/90 hover:bg-accent/50 flex w-full cursor-pointer items-start gap-3 rounded-md border py-2.5 pr-6 pl-3 text-left shadow-sm transition-colors"
               >
                 <!-- Read/Unread indicator dot in top-right corner -->
                 <div class="absolute top-2 right-2">
@@ -348,26 +392,17 @@
                   <NotifIcon class="h-4 w-4" />
                 </div>
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-center justify-between gap-2">
-                    <p
-                      class="text-sm font-semibold {notification.isRead
-                        ? 'text-muted-foreground'
-                        : ''}"
-                    >
-                      {notification.channel.charAt(0).toUpperCase() + notification.channel.slice(1)}
-                    </p>
-                  </div>
-                  <div class="mt-1 flex items-center gap-2">
-                    <span class="text-muted-foreground text-[11px] tracking-wide uppercase">
-                      {notification.type}
-                    </span>
-                  </div>
-                  <p class="text-muted-foreground truncate text-xs">
+                  <p
+                    class="text-sm font-semibold {notification.isRead
+                      ? 'text-muted-foreground'
+                      : ''}"
+                  >
+                    {titleFor(notification.type)}
+                  </p>
+                  <p class="text-muted-foreground mt-0.5 text-xs break-words">
                     {notification.message}
                   </p>
-                  <p class="text-muted-foreground text-xs">
-                    Due: {format(new Date(notification.dueDate), 'MMM dd, yyyy')}
-                  </p>
+                  <p class="text-muted-foreground mt-1 text-[11px]">{dueText(notification)}</p>
                 </div>
               </button>
             </li>

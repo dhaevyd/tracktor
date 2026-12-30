@@ -37,6 +37,7 @@
 </script>
 
 <CrudActionsMenu
+  record={reminder}
   menuId="reminder-context-menu"
   triggerId="reminder-menu-trigger"
   contentId="reminder-menu-content"

@@ -1,4 +1,5 @@
-import type { Column, Table, Updater } from '@tanstack/table-core';
+import type { Column, RowData, Updater } from '@tanstack/table-core';
+import type { AppTableFeatures } from '$ui/data-table/index.js';
 
 export type VisiblePageItem = number | 'ellipsis-start' | 'ellipsis-end';
 
@@ -10,13 +11,11 @@ export function applyUpdater<T>(updater: Updater<T>, current: T): T {
   return updater;
 }
 
-export function getVisiblePageItems<TData>(
-  table: Table<TData>,
+export function getVisiblePageItems(
+  totalPages: number,
+  currentPage: number,
   maxVisiblePages = 7
 ): VisiblePageItem[] {
-  const totalPages = table.getPageCount();
-  const currentPage = table.getState().pagination.pageIndex;
-
   if (totalPages <= maxVisiblePages) {
     return Array.from({ length: totalPages }, (_, index) => index);
   }
@@ -42,7 +41,9 @@ export function getVisiblePageItems<TData>(
   return pages;
 }
 
-export function getColumnDisplayName<TData>(column: Column<TData, unknown>): string {
+export function getColumnDisplayName<TData extends RowData>(
+  column: Column<AppTableFeatures, TData, unknown>
+): string {
   const headerContent = column.columnDef.header;
 
   if (typeof headerContent !== 'function') {

@@ -23,6 +23,7 @@
   import Paperclip from '@lucide/svelte/icons/paperclip';
   import AttachmentLink from '$lib/components/app/AttachmentLink.svelte';
   import type { ColumnDef } from '@tanstack/table-core';
+  import type { AppTableFeatures } from '$ui/data-table/index.js';
   import { renderComponent, renderSnippet } from '$ui/data-table';
   import LabelWithIcon from '$appui/LabelWithIcon.svelte';
   import ResourceState from '$appui/ResourceState.svelte';
@@ -38,6 +39,7 @@
     col_missed_last,
     col_cost,
     col_mileage,
+    col_mileage_estimated,
     col_notes,
     col_attachment,
     fuel_volume_label_energy,
@@ -56,7 +58,7 @@
     selectedVehicle?.fuelType === 'electric' ? fuel_volume_label_energy() : fuel_volume_label_fuel()
   );
 
-  const columns: ColumnDef<FuelLog>[] = [
+  const columns: ColumnDef<AppTableFeatures, FuelLog, unknown>[] = [
     {
       accessorKey: 'date',
       header: () =>
@@ -139,6 +141,7 @@
       cell: ({ row }) =>
         renderSnippet(mileageCell, {
           mileage: row.getValue('mileage'),
+          estimated: row.original.mileageEstimated,
           fuelType: selectedVehicle?.fuelType
         })
     },
@@ -176,6 +179,18 @@
     }
   ];
 
+  /** The columns as they are written in the table, plus plain numbers for people who type those. */
+  const searchText = (log: FuelLog) =>
+    [
+      formatTableDate(log.date),
+      formatTableDistance(log.odometer),
+      log.odometer,
+      formatTableFuelAmount(log.fuelAmount, selectedVehicle?.fuelType),
+      formatTableCurrency(log.cost),
+      log.cost,
+      log.notes
+    ].join(' ');
+
   $effect(() => {
     if (vehicleStore.selectedId) fuelLogStore.refreshFuelLogs();
   });
@@ -188,14 +203,14 @@
 {:else if fuelLogStore.fuelLogs?.length === 0}
   <ResourceState state="empty" message={fuel_empty_list()} />
 {:else}
-  <AppTable data={fuelLogStore.fuelLogs || []} {columns} />
+  <AppTable data={fuelLogStore.fuelLogs || []} {columns} {searchText} />
 {/if}
 
 {#snippet badge(params: any)}
   <div class="flex flex-row justify-center">
-    <Badge variant="outline"
-      ><span>{formatTableBoolean(params.value, common_yes(), common_no())}</span></Badge
-    >
+    <Badge variant="outline">
+      <span>{formatTableBoolean(params.value, common_yes(), common_no())}</span>
+    </Badge>
   </div>
 {/snippet}
 
@@ -219,7 +234,13 @@
 
 {#snippet mileageCell(params: any)}
   <div class="flex flex-row justify-center">
-    {formatTableMileage(params.mileage, params.fuelType as string | undefined)}
+    {#if params.estimated}
+      <span class="text-muted-foreground" title={col_mileage_estimated()}>
+        ≈ {formatTableMileage(params.mileage, params.fuelType as string | undefined)}
+      </span>
+    {:else}
+      {formatTableMileage(params.mileage, params.fuelType as string | undefined)}
+    {/if}
   </div>
 {/snippet}
 

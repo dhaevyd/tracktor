@@ -3,6 +3,7 @@ import { sha256 } from '@oslojs/crypto/sha2';
 import { db } from '../db/index';
 import { sessionsTable, usersTable } from '../db/schema/index';
 import { eq } from 'drizzle-orm';
+import type { Role } from '$lib/domain/roles';
 
 export function generateSessionToken(): string {
   const bytes = new Uint8Array(20);
@@ -40,7 +41,10 @@ export async function validateSessionToken(token: string): Promise<SessionValida
       },
       user: {
         id: usersTable.id,
-        username: usersTable.username
+        username: usersTable.username,
+        role: usersTable.role,
+        mustChangePassword: usersTable.mustChangePassword,
+        onboarded: usersTable.onboarded
       }
     })
     .from(sessionsTable)
@@ -74,10 +78,7 @@ export async function validateSessionToken(token: string): Promise<SessionValida
         userId: session.userId,
         expiresAt: newExpiresAt
       },
-      user: {
-        id: user.id,
-        username: user.username
-      }
+      user
     };
   }
 
@@ -87,10 +88,7 @@ export async function validateSessionToken(token: string): Promise<SessionValida
       userId: session.userId,
       expiresAt
     },
-    user: {
-      id: user.id,
-      username: user.username
-    }
+    user
   };
 }
 
@@ -107,6 +105,9 @@ export interface Session {
 export interface User {
   id: string;
   username: string;
+  role: Role;
+  mustChangePassword: boolean;
+  onboarded: boolean;
 }
 
 export interface SessionValidationResult {

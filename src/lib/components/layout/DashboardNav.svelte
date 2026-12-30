@@ -1,13 +1,17 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
   import LabelWithIcon from '$appui/LabelWithIcon.svelte';
-  import BadgeInfo from '@lucide/svelte/icons/badge-info';
   import Fuel from '@lucide/svelte/icons/fuel';
   import Shield from '@lucide/svelte/icons/shield';
   import SquareKanban from '@lucide/svelte/icons/square-kanban';
   import Wrench from '@lucide/svelte/icons/wrench';
   import Bell from '@lucide/svelte/icons/bell';
+  import ReceiptText from '@lucide/svelte/icons/receipt-text';
+  import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
+  import CircleGauge from '@lucide/svelte/icons/circle-gauge';
+  import Leaf from '@lucide/svelte/icons/leaf';
+  import { isTabOn } from '$lib/helper/feature.helper';
   import { configStore } from '$stores/config.svelte';
   import * as m from '$lib/paraglide/messages';
 
@@ -15,64 +19,88 @@
     label: string;
     href: string;
     icon: typeof SquareKanban;
-    featureKey?: keyof typeof configStore.configs;
+    featureKey: keyof typeof configStore.configs;
   };
 
   const sections = $derived<Section[]>([
     {
-      label: configStore.configs.labelOverviewTab || m.nav_overview(),
+      label: m.nav_overview(),
       href: '/dashboard/overview',
       icon: SquareKanban,
       featureKey: 'featureOverview'
     },
     {
-      label: configStore.configs.labelFuelTab || m.nav_fuel_logs(),
+      label: m.nav_fuel_logs(),
       href: '/dashboard/fuel',
       icon: Fuel,
       featureKey: 'featureFuelLog'
     },
     {
-      label: configStore.configs.labelMaintenanceTab || m.nav_maintenance(),
+      label: m.nav_maintenance(),
       href: '/dashboard/maintenance',
       icon: Wrench,
       featureKey: 'featureMaintenance'
     },
     {
-      label: configStore.configs.labelInsuranceTab || m.nav_insurance(),
+      label: m.nav_insurance(),
       href: '/dashboard/insurance',
       icon: Shield,
       featureKey: 'featureInsurance'
     },
     {
-      label: configStore.configs.labelPollutionTab || m.nav_pollution(),
+      label: m.nav_road_tax(),
+      href: '/dashboard/road-tax',
+      icon: ReceiptText,
+      featureKey: 'featureRoadTax'
+    },
+    {
+      label: configStore.configs.inspectionName,
+      href: '/dashboard/nct',
+      icon: ClipboardCheck,
+      featureKey: 'featureNct'
+    },
+    {
+      label: m.nav_pollution(),
       href: '/dashboard/pollution',
-      icon: BadgeInfo,
+      icon: Leaf,
       featureKey: 'featurePucc'
     },
     {
-      label: configStore.configs.labelReminderTab || m.nav_reminders(),
+      label: m.nav_tyre_health(),
+      href: '/dashboard/tyres',
+      icon: CircleGauge,
+      featureKey: 'featureTyreHealth'
+    },
+    {
+      label: m.nav_reminders(),
       href: '/dashboard/reminders',
       icon: Bell,
       featureKey: 'featureReminders'
     }
   ]);
 
-  let visibleSections = $derived(
-    sections.filter((section) => {
-      if (!section.featureKey) return true;
-      return configStore.configs[section.featureKey] === true;
-    })
-  );
+  let visibleSections = $derived(sections.filter((section) => isTabOn(section.featureKey)));
 
-  let currentPath = $derived($page.url.pathname);
+  let currentPath = $derived(page.url.pathname);
+
+  let tabRow = $state<HTMLElement>();
+  /** Keeps the open tab in view when the row is wider than the screen. */
+  $effect(() => {
+    void currentPath;
+    void visibleSections;
+    const tab = tabRow?.querySelector<HTMLElement>('[aria-current]');
+    if (!tabRow || !tab) return;
+    const [row, item] = [tabRow.getBoundingClientRect(), tab.getBoundingClientRect()];
+    tabRow.scrollLeft += item.left + item.width / 2 - (row.left + row.width / 2);
+  });
 
   const linkClasses = (href: string) => {
     const isActive = currentPath.startsWith(href);
-    return `focus-visible:ring-primary border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+    return `focus-visible:ring-primary inline-flex items-center justify-center rounded-lg px-3.5 py-2 text-left text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${
       isActive
-        ? 'border-primary bg-primary/10 text-primary'
-        : 'border-border bg-card text-muted-foreground hover:border-foreground hover:text-foreground'
-    } rounded-md px-3 py-2 lg:py-1 text-left text-sm font-medium flex items-center justify-start`;
+        ? 'bg-background text-primary ring-border/70 shadow-xs ring-1'
+        : 'text-muted-foreground hover:bg-background/60 hover:text-foreground'
+    }`;
   };
 
   const spaLink = (node: HTMLAnchorElement) => {
@@ -97,7 +125,7 @@
       event.preventDefault();
       const href = node.getAttribute('href');
       if (!href) return;
-      void goto(href, { noScroll: true, keepFocus: true });
+      void goto(href, { reset: false });
     };
 
     node.addEventListener('click', handleClick);
@@ -110,10 +138,34 @@
 </script>
 
 <nav
-  id="dashboard-nav"
-  class="xs:p-4 flex h-auto w-full flex-row gap-2 lg:items-center lg:bg-transparent lg:p-0"
+  bind:this={tabRow}
+  id="dashboard-nav-mobile"
+  aria-label="Dashboard sections"
+  class="-mx-4 flex items-center gap-1.5 overflow-x-auto [mask-image:linear-gradient(to_right,transparent,black_1rem,black_calc(100%-1rem),transparent)] px-4 py-0.5 lg:hidden"
 >
-  {#each visibleSections as section}
+  {#each visibleSections as section (section.href)}
+    {@const isActive = currentPath.startsWith(section.href)}
+    {@const Icon = section.icon}
+    <a
+      use:spaLink
+      href={section.href}
+      aria-current={isActive ? 'page' : undefined}
+      class={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-all duration-150 ${
+        isActive
+          ? 'border-primary/70 bg-primary text-primary-foreground shadow-xs'
+          : 'border-border/70 bg-card/80 text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+      }`}
+    >
+      <Icon class="h-3.5 w-3.5 shrink-0" />
+      <span>{section.label}</span>
+    </a>
+  {/each}
+</nav>
+<nav
+  id="dashboard-nav"
+  class="border-border/60 bg-muted/50 hidden h-auto w-fit max-w-full flex-row flex-wrap items-center gap-1 rounded-xl border p-1 shadow-xs backdrop-blur-sm lg:flex"
+>
+  {#each visibleSections as section (section.href)}
     <a
       use:spaLink
       id="nav-{section.label.toLowerCase().replace(/\s+/g, '-')}"

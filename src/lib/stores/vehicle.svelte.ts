@@ -6,6 +6,7 @@ import { toast } from 'svelte-sonner';
 class VehicleStore {
   vehicles = $state<Vehicle[]>();
   selectedId = $state<string>();
+  selected = $derived(this.vehicles?.find((vehicle) => vehicle.id === this.selectedId));
   processing = $state(false);
   openSheet = $state(false);
   editMode = $state(false);
@@ -26,6 +27,12 @@ class VehicleStore {
       })
       .catch((err) => (this.error = 'Failed to fetch vehicles'))
       .finally(() => (this.processing = false));
+  };
+
+  updateTyreHealthImage = (vehicleId: string, filename: string | null) => {
+    this.vehicles = this.vehicles?.map((vehicle) =>
+      vehicle.id === vehicleId ? { ...vehicle, tyreHealthImage: filename } : vehicle
+    );
   };
 
   openForm = (id?: string) => {
